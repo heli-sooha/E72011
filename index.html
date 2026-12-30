@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Epic Seven gear check</title>
+<meta name="claude:search" content="An Epic Seven gear checker laid out like the Bulk Enhancement screen: 16 slots, each marked roll, stop or check, with the reason. Opens on a 3D icy title screen you can drag through. A separate section holds the hero build data behind the verdicts. Dark blue and glowing.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Marcellus&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#050a1c;--panel:#0b1534;--up:#122150;--line:#23366f;--blue:#3f74ff;--cy:#6fd6ff;--ink:#edf3ff;--dim:#a6b8e0;--disp:"Marcellus",Georgia,serif;--body:"Alegreya Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+#home,#heroes,#gear{scroll-margin-top:80px}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 var(--body);overflow-x:clip;background:radial-gradient(900px 620px at 82% 4%,#1c3fa866,transparent 70%),radial-gradient(800px 700px at 0% 90%,#0d4a8a55,transparent 70%),var(--bg);background-attachment:fixed}
+h1,h2,h3{font-family:var(--disp);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+a{color:var(--cy)}
+:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding:0 max(16px,3vw);background:#070e26;border-bottom:1px solid var(--line);box-shadow:0 0 28px #3f74ff55}
+header .brand{font:400 21px var(--disp);color:var(--ink);text-decoration:none;display:flex;align-items:center;min-height:44px}
+nav{display:flex;gap:4px}
+nav a{display:flex;align-items:center;height:64px;padding:0 14px;color:var(--dim);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--cy);text-shadow:0 0 14px var(--cy)}
+input[type=search],select{width:100%;height:46px;padding:0 12px;font:16px var(--body);color:var(--ink);background:#081029;border:1px solid #3a539c;border-radius:10px}
+input[type=search]:focus,select:focus{box-shadow:0 0 18px #3f74ff88}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+.wrap{max-width:1240px;margin:auto;padding:clamp(24px,4vw,56px) max(16px,3vw)}
+/* title screen */
+#home{position:relative;height:100vh;height:100dvh;min-height:560px;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:clamp(14px,2.6vh,30px);padding:4vh 16px 8vh;overflow:hidden;text-align:center;background:radial-gradient(60vmax 48vmax at 50% 36%,#2a57e6aa,#12286e66 45%,transparent 72%),linear-gradient(#050a1c,#071237 60%,#0a2a5c)}
+#home>*{position:relative}
+#home .sky{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 70% 15%,#9fdcff,transparent),radial-gradient(1.5px 1.5px at 45% 80%,#fff,transparent),radial-gradient(1px 1px at 85% 60%,#fff,transparent),radial-gradient(2px 2px at 10% 75%,#8db4ff,transparent),radial-gradient(1px 1px at 58% 48%,#fff,transparent);background-size:340px 300px;opacity:.75}
+#ring{width:min(92vw,56vh);height:min(92vw,56vh);border-radius:50%}
+#ring::before,#ring::after{content:"";position:absolute;border-radius:50%;border:2px solid #6fd6ffaa;inset:16%;box-shadow:0 0 60px #3f74ff,inset 0 0 60px #3f74ff99}
+#ring::after{inset:32%;border:1px dashed #b5e9ff;box-shadow:0 0 40px #6fd6ff99,inset 0 0 50px #6fd6ff66}
+#ring .orbit{position:absolute;inset:0;animation:spin 120s linear infinite}
+#ring .orbit img{position:absolute;width:10%;transform:translate(-50%,-50%)}
+#ring .core{position:absolute;left:50%;top:50%;width:25%;transform:translate(-50%,-50%);z-index:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+#home h1{font-size:clamp(40px,7.4vh,76px);line-height:1;text-shadow:0 0 18px #6fd6ff99,0 0 60px #3f74ff}
+#start{display:flex;align-items:center;justify-content:center;min-height:60px;min-width:260px;padding:0 40px;font:400 25px var(--disp);color:#fff;text-decoration:none;background:linear-gradient(#2f62f2,#1a3da8);border:1px solid #9fe2ff;border-radius:999px;box-shadow:0 0 34px #3f74ff,inset 0 0 22px #6fd6ff88}
+#start:hover{background:linear-gradient(#4a7bff,#2450cc);box-shadow:0 0 60px #6fd6ff,inset 0 0 26px #b5e9ff}
+#start::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 54px 8px #6fd6ff;opacity:.2;animation:pulse 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes pulse{50%{opacity:.75}}
+@media(prefers-reduced-motion:reduce){#ring .orbit,#start::after{animation:none}}
+#about h2{font-size:30px;margin:52px 0 18px}
+#home #scene{position:absolute;inset:0;width:100%;height:100%;display:none}
+ #home:not(.gl) #setname,#home:not(.gl) #flash{display:none}
+#home.gl{grid-template-rows:minmax(0,1fr) auto auto auto;padding-bottom:3.5vh;gap:clamp(10px,1.8vh,20px);background:#050a1c;touch-action:none}
+#home.gl #scene{display:block}
+#home.gl .sky{opacity:1;background:linear-gradient(transparent 52%,#050a1cb3);z-index:1}#home.gl h1,#home.gl #start{z-index:2}#home.gl #ring{visibility:hidden;width:1px;height:1px}
+#home.gl h1{font-size:clamp(34px,6.6vh,68px)}
+#home.gl h1{opacity:calc(var(--fade,1)*var(--mid,1));pointer-events:none}
+#home.gl #start{opacity:var(--fade,1)}
+#home.gl{cursor:grab;user-select:none;-webkit-user-select:none}#home.gl.held{cursor:grabbing}
+/* heroes */
+#heroes{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr)}
+#side{border-right:1px solid var(--line);background:#091230;display:flex;flex-direction:column;height:calc(100vh - 65px);position:sticky;top:65px}
+#filters{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:1px solid var(--line)}
+#filters .wide{grid-column:1/-1}
+.checks{display:flex;flex-wrap:wrap;gap:0 18px}
+.checks label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#count{margin:0;padding:8px 16px;color:var(--dim);font-size:15px}
+#list{overflow-y:auto;flex:1;margin:0;padding:0;list-style:none}
+#list button{width:100%;min-height:52px;padding:6px 16px;display:flex;align-items:center;gap:10px;text-align:left;font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#list button:hover{background:var(--up)}
+#list button[aria-current=true]{background:linear-gradient(90deg,#2750d6,#17307c);box-shadow:inset 0 0 22px #6fd6ff55}
+#list b{flex:1;font-weight:500;line-height:1.2}
+#list small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+#list [aria-current=true] small{color:#dbe7ff}
+#list img{width:24px;height:24px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.empty{padding:20px 16px;color:var(--dim)}
+#hero{padding:clamp(20px,3vw,44px);max-width:1080px}
+.top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.top h2{font-size:clamp(34px,4.4vw,52px);text-shadow:0 0 30px #3f74ffcc}
+.top p{margin:10px 0 0;color:var(--dim)}
+#star{height:46px;padding:0 16px;font:500 16px var(--body);color:var(--ink);background:var(--up);border:1px solid #4a68bf;border-radius:10px;cursor:pointer;white-space:nowrap}
+#star[aria-pressed=true]{background:var(--cy);color:#04102e;box-shadow:0 0 24px #6fd6ff88}
+.trust{display:flex;gap:10px;align-items:baseline;margin:18px 0 0;max-width:68ch}
+section{margin-top:22px;padding:22px;background:linear-gradient(170deg,#101d49,#0a1433);border:1px solid var(--line);border-radius:16px}
+section h3{font-size:24px;margin-bottom:16px}
+.order{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.order li{padding:16px;display:grid;gap:10px;font-weight:700;font-size:18px;line-height:1.15;border-radius:12px;background:#14255c;border:1px solid #2e4aa0}
+.order li:nth-child(1){background:linear-gradient(150deg,#3f74ff,#2148c4);border-color:var(--cy);box-shadow:0 0 30px #3f74ffaa}
+.order li:nth-child(2){background:#2246ad}.order li:nth-child(3){background:#1a3580}
+.ic{width:32px;height:32px;flex:none}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+section h3+.set{border:0;padding-top:0}
+.set .names{display:flex;flex-wrap:wrap;gap:4px 14px}
+.set .names span{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.set img{width:32px;height:32px}
+.set .num{text-align:right;font-variant-numeric:tabular-nums}
+.set .num small{color:var(--dim);font-size:15px;margin-left:8px}
+.bar{grid-column:1/-1;height:8px;border-radius:4px;background:#1a2a5e}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--cy));box-shadow:0 0 12px #3f9cffaa}
+.stat{display:grid;grid-template-columns:170px minmax(0,1fr) 92px 92px;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.stat.head{border:0;padding:0 0 4px;color:var(--dim);font-size:15px}
+.stat .lab{display:flex;gap:10px;align-items:center}
+.stat .ic{width:22px;height:22px}
+.stat .v{text-align:right;font-variant-numeric:tabular-nums}
+.stat .aim{font-weight:700;font-size:20px;color:var(--cy)}
+.stat.head .aim{font-weight:400;font-size:15px;color:inherit}
+.stat.off{color:var(--dim)}.stat.off .aim{font-weight:400;font-size:17px;color:inherit}
+.track{position:relative;height:12px;border-radius:6px;background:#1a2a5e}
+.track i{position:absolute;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--cy));box-shadow:0 0 12px #3f9cffaa}
+.track b{position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff}
+.off .ic{opacity:.55}.off .track i{background:#40568f;box-shadow:none}.off .track b{background:var(--dim)}
+.note{color:var(--dim);max-width:68ch;margin:14px 0 0;font-size:16px}
+/* about */
+#about h1{font-size:clamp(34px,4.6vw,50px);text-shadow:0 0 30px #3f74ffcc}
+#about p,#about li{max-width:70ch}
+#tally{display:grid;gap:14px}
+#tally div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+#tally small{color:var(--dim);font-size:16px;display:block}
+#tally .n{font:400 28px var(--disp)}
+#about li{margin-bottom:10px}
+@media(max-width:820px){
+#heroes{display:block}
+#side{height:auto;position:static;border-right:0;border-bottom:1px solid var(--line)}
+#list{max-height:240px;flex:none}
+.stat{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px}
+.stat .track{grid-column:1/-1;grid-row:2}
+.stat.head span:nth-child(2){display:none}
+.stat .v{min-width:72px}
+#hero{scroll-margin-top:64px}
+.top{flex-wrap:wrap}.order{grid-template-columns:repeat(2,minmax(0,1fr))}section{padding:18px 16px}
+}
+@media(max-width:560px){header .brand{display:none}header{justify-content:center;min-height:56px}nav a{padding:0 11px;height:56px}}
+/* gear check */
+.btn{min-height:44px;padding:0 20px;font:700 16px var(--body);color:#04102e;background:var(--cy);border:0;border-radius:10px;cursor:pointer;box-shadow:0 0 24px #6fd6ff88}.btn:hover{box-shadow:0 0 36px #6fd6ffcc}
+#gear{padding:12px max(14px,1.6vw) 14px}
+.sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;min-height:44px;margin-bottom:8px}
+.sum p{margin:0;color:var(--dim)}
+#float{min-height:36px;padding:0 14px;font:500 15px var(--body);color:var(--ink);background:var(--up);border:1px solid #4a68bf;border-radius:9px;cursor:pointer}
+.sum ul{display:flex;gap:22px;margin:0 0 0 auto;padding:0;list-style:none;font-size:17px}
+.sum li b{font:400 28px/1 var(--disp);margin-right:7px;color:var(--c)}
+.roll{--c:#3ff0b0}.keep{--c:#6fd6ff}.stop{--c:#ff7f8f}.wait{--c:#6f8bd6}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(46px,8.4vh,68px);gap:7px;margin:0;padding:0;list-style:none}
+.none{display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;color:#5f76b5;font:400 17px var(--disp)}
+.pc{width:100%;height:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:9px;align-items:center;padding:3px 10px 3px 4px;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 20%,#0b1534),#0a1433 60%);overflow:hidden}
+.pc:hover{border-color:var(--c)}.pc.old{opacity:.22}      /* a new piece is in this slot and is being read */
+.pc[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--c),0 0 22px var(--c)}
+.pic{height:clamp(36px,calc(8.4vh - 10px),58px);width:auto;aspect-ratio:1;border-radius:6px;display:block}
+.pc .go{display:block;font:400 clamp(16px,1.5vw,21px)/1.1 var(--disp);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .sl{display:block;color:var(--dim);font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .st{display:flex;gap:9px;font-size:14px;line-height:1.1;font-variant-numeric:lining-nums tabular-nums}
+.pc .st span{display:grid;justify-items:center;gap:3px;color:var(--g,#fff)}.pc .st .ic{width:16px;height:16px}
+.ic{width:20px;height:20px}.hi{--g:#3ff0b0}.mi{--g:#ffd98a}.lo{--g:#ff7f8f}.fl{--g:#7b8ec9}.zip{--g:#33488a}
+/* the piece you clicked, below the boxes */
+#one{margin-top:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:14px 22px;background:#0a1433;border:2px solid var(--c);border-radius:14px;box-shadow:0 0 30px -10px var(--c)}
+.hd{display:flex;gap:14px;align-items:flex-start}.hd .big{width:92px;border-radius:9px;flex:none}
+#one h2{font-size:32px;color:var(--c)}#one p{margin:4px 0 0;line-height:1.35}#one .dimmer{color:var(--dim);font-size:15px}
+.why{margin-top:10px}.why strong{color:var(--dim);font-weight:500}
+.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-variant-numeric:lining-nums tabular-nums}
+.tl>div{padding:8px 11px;border-radius:10px;background:#101d49;border-top:4px solid var(--g);display:grid;align-content:start}
+.tl .nm{display:flex;align-items:center;gap:6px;font-size:15px;line-height:1.1;min-height:32px}.tl .nm b{margin-left:auto;font-size:17px}
+.tl .up{font:700 26px/1.15 var(--body);color:var(--g)}.tl .zip .up{font-size:18px;line-height:30px;font-weight:500;color:#7f95cf}.tl .up small{margin-left:5px;font-size:15px;font-weight:400;color:var(--dim)}
+.tl .xy{font-size:20px;line-height:1.2}.tl .from{margin-top:2px;font-size:14px;color:var(--dim)}
+.ft{display:grid;gap:3px;margin-top:10px;font-size:15px}.ft strong{color:var(--dim);font-weight:500;margin-right:6px}
+.maybe{--c:#ffd98a}
+.chip{display:inline-flex;align-items:center;gap:5px;margin:0 5px 0 0;padding:1px 10px;border-radius:99px;border:1px solid var(--c);color:var(--c)}.chip .ic{width:16px;height:16px}
+@media(max-height:680px){header{min-height:46px}nav a{height:46px}.sum{min-height:34px;margin-bottom:4px}#gear{padding-top:6px}}
+@media(max-width:860px){#one{grid-template-columns:minmax(0,1fr)}.pc{grid-template-columns:auto minmax(0,1fr)}.pc .st{display:none}}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="#home">Epic Seven gear check</a><nav aria-label="Sections"><a href="#gear">Gear check</a><a href="#heroes-all">Hero data</a><a href="#data" id="more">About the data</a></nav></header>
+<div id="home" hidden>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="sky" aria-hidden="true"></div>
+<div id="setname" aria-hidden="true"></div>
+<div id="ring" aria-hidden="true"></div>
+<h1>Epic Seven<br>gear check</h1>
+<a id="start" href="#gear">Press start</a>
+<div id="flash" aria-hidden="true"></div>
+</div>
+<div id="gear" hidden>
+<div class="sum"><p id="status" aria-live="polite"></p><button id="connect" class="btn" hidden>Connect to Epic Seven</button><button id="float" hidden>Float over the game</button><ul id="totals"></ul></div>
+<ol class="grid" id="pieces"></ol>
+<div id="one" aria-live="polite" hidden></div>
+</div>
+<main id="heroes" hidden>
+<div id="side">
+<form id="filters">
+<input class="wide" id="q" type="search" placeholder="Search a hero" aria-label="Search a hero" autocomplete="off">
+<select id="set" aria-label="Uses set"><option value="">Any set</option></select>
+<select id="stat" aria-label="Wants stat"><option value="">Wants any stat</option></select>
+<select id="el" aria-label="Element"><option value="">Any element</option></select>
+<select id="ro" aria-label="Class"><option value="">Any class</option></select>
+<select class="wide" id="sort" aria-label="Sort"><option value="u">Most used in arena first</option><option value="n">Name, A to Z</option></select>
+<div class="checks wide"><label><input type="checkbox" id="mine"> My heroes</label><label><input type="checkbox" id="ign"> Show ignored</label></div>
+</form>
+<p id="count" aria-live="polite"></p>
+<ul id="list"></ul>
+</div>
+<article id="hero"></article>
+</main>
+<div id="about" class="wrap" hidden>
+<h1>About the data</h1><p>Collected on 26 December 2026. It does not update itself yet.</p>
+<h2>How far to trust each hero</h2><div id="tally"></div>
+<h2>Where it comes from</h2><ul>
+<li><strong>Official Epic Seven match history:</strong> usage, win rates, and stats for heroes with 100 or more geared uses at Master rank this season. Heroes with no gear on are estimated and removed.</li>
+<li><strong>Fribbels Hero Library:</strong> individual player builds from the last two months, for a small number of heroes.</li>
+<li><strong>Epic7DB:</strong> all-time average builds, used for heroes rarely seen in ranked arena.</li>
+<li><strong>gacha.gg:</strong> typical builds and sets for heroes where the other sources disagreed.</li></ul>
+<h2>What to keep in mind</h2><ul>
+<li>Substat order is an estimate from finished stats, so main stats and set bonuses are mixed in.</li>
+<li>No source lists which main stat players use on necklace, ring and boots.</li>
+<li>Usage only counts ranked arena, so heroes used for hunts or Guild War can look unpopular.</li>
+<li>Sources may share some of the same player uploads, so their agreement is not full proof.</li></ul>
+</div>
+<script src="heroes.js?v=1798492376"></script>
+<script>
+{
+const $=i=>document.getElementById(i), D=window.HEROES;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const slug=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+// stat key: [label, icon, bar maximum, suffix]
+const ST={hp:['HP','hp',32000,''],speed:['Speed','spd',320,''],attack:['Attack','atk',5200,''],defense:['Defense','def',2800,''],crit_chance:['Crit chance','cr',110,'%'],crit_damage:['Crit damage','cd',350,'%'],effectiveness:['Effectiveness','eff',260,'%'],resistance:['Effect resistance','res',280,'%']};
+const RO={manauser:'Soul Weaver',assassin:'Thief',warrior:'Warrior',mage:'Mage',ranger:'Ranger',knight:'Knight'};
+const EL={wind:'Earth'};
+const el=x=>EL[x]||cap(x);
+const T={
+ high:['#7fd0ff','High trust','Official season data and a second source agree on at least 7 of 8 stats.'],
+ good:['#7fd0ff','Good trust','Two sources broadly agree, or a typical build from player uploads.'],
+ 'raw builds':['#7fd0ff','High trust','Taken from individual player builds uploaded in the last two months.'],
+ 'all-time only':['#ffd98a','All-time averages','Includes older builds, so the current meta may differ. Use the substat order more than the exact numbers.'],
+ 'check stats':['#ffd98a','One source for stats','Sets are confirmed, stats come from official season data only.'],
+ check:['#ff8f7a','Sources disagree','Treat these numbers as a rough guide.'],
+ none:['#ff8f7a','No data','No build data was found for this hero.']};
+const num=v=>parseFloat(v), fmt=(v,s)=>v===''?'–':num(v).toLocaleString('en-US')+(v.endsWith('+')?'+':'')+s;
+let mem={}; try{mem=JSON.parse(localStorage.getItem('e7-gear')||'{}')}catch{}
+const mine=new Set(mem.mine||[]);
+const F=['q','set','stat','el','ro','sort'], B=['mine','ign'];
+const opt=(id,a)=>$(id).insertAdjacentHTML('beforeend',a.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join(''));
+opt('set',[...new Set(D.flatMap(h=>h.s.flatMap(x=>x[0])))].sort().map(x=>[x,x+' set']));
+opt('stat',Object.entries(ST).map(([k,v])=>[k,'Wants '+v[0].replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())]));
+opt('el',[...new Set(D.map(h=>h.el))].sort().map(x=>[x,el(x)]));
+opt('ro',Object.entries(RO));
+F.forEach(i=>{if(mem[i]!=null)$(i).value=mem[i]}); B.forEach(i=>$(i).checked=!!mem['b_'+i]);
+let cur=null;
+const save=()=>{try{localStorage.setItem('e7-gear',JSON.stringify({...Object.fromEntries(F.map(i=>[i,$(i).value])),...Object.fromEntries(B.map(i=>['b_'+i,$(i).checked])),mine:[...mine],cur:cur&&cur.n}))}catch{}};
+const setImg=x=>`<img src="icons/set${esc(x.toLowerCase())}.png" alt="" title="${esc(x)}">`;
+function list(){
+ const q=slug($('q').value),v=i=>$(i).value;
+ const r=D.filter(h=>(!q||slug(h.n).includes(q))&&(!v('set')||h.s.some(x=>x[0].includes(v('set'))))&&(!v('stat')||h.p.includes(v('stat')))&&(!v('el')||h.el===v('el'))&&(!v('ro')||h.ro===v('ro'))&&(!$('mine').checked||mine.has(h.n))&&($('ign').checked||!h.ig));
+ if(v('sort')==='n')r.sort((a,b)=>a.n.localeCompare(b.n));
+ $('count').textContent=r.length+(r.length===1?' hero':' heroes');
+ $('list').innerHTML=r.map(h=>`<li><button data-n="${esc(h.n)}" aria-current="${h===cur}"><span class="dot" style="background:${T[h.c][0]}"></span><b>${esc(h.n)}<small>${esc(el(h.el))} ${esc(RO[h.ro])}</small></b>${h.s[0]?[...new Set(h.s[0][0])].map(setImg).join(''):''}</button></li>`).join('')||`<li class="empty">${$('mine').checked&&!mine.size?'Open a hero and press “Add to my heroes” to build this list.':'No hero matches. Clear a filter to see more.'}</li>`;
+}
+function hero(h){
+ cur=h; const t=T[h.c], used=h.u>=100;
+ const rows=Object.entries(ST).map(([k,[lab,ic,max,suf]])=>{
+  const [lo,mid,hi]=h.t[k]; if(mid==='')return '';
+  const pc=x=>Math.min(100,num(x)/max*100), want=h.p.includes(k), one=lo===''||hi==='', a=one?0:pc(lo), z=one?pc(mid):pc(hi);
+  return `<div class="stat${want?'':' off'}"><span class="lab"><img class="ic" src="icons/stat${ic}.png" alt="">${lab}</span><span class="track"><i style="left:${Math.min(a,z)}%;width:${Math.max(Math.abs(z-a),.6)}%"></i><b style="left:calc(${pc(mid)}% - 1px)"></b></span><span class="v">${fmt(mid,suf)}</span><span class="v aim">${fmt(hi===''||num(hi)<num(mid)?mid:hi,suf)}</span></div>`}).join('');
+ const two=h.t.hp[3]&&h.f!=='all-time'&&h.f!=='raw builds'&&h.di.length;
+ $('hero').innerHTML=`<div class="top"><div><h2>${esc(h.n)}</h2><p>${h.st}-star ${esc(el(h.el))} ${esc(RO[h.ro])}${used?`. ${h.u.toLocaleString('en-US')} geared uses this season${h.w!=null?`, ${h.w}% win rate`:''}`:'. Rarely used in ranked arena this season'}</p></div><button id="star" aria-pressed="${mine.has(h.n)}">${mine.has(h.n)?'In my heroes':'Add to my heroes'}</button></div>
+ <p class="trust"><span class="dot" style="background:${t[0]}"></span><span><strong>${t[1]}.</strong> ${t[2]}${two?` They differ on ${h.di.map(k=>ST[k][0].toLowerCase().replace('hp','HP')).join(', ')}.`:''}</span></p>
+ ${h.p.length?`<section><h3>Substats to roll for, in order</h3><ol class="order">${h.p.map(k=>`<li><img class="ic" src="icons/stat${ST[k][1]}.png" alt="">${ST[k][0]}</li>`).join('')}</ol></section>`:''}
+ ${h.s.length?`<section><h3>Sets players use</h3>${h.s.map(([a,p,w])=>`<div class="set"><span class="names">${a.map(x=>`<span>${setImg(x)}${esc(x)}</span>`).join('')}</span><span class="num">${p}% use it${w!=null?`<small>${w}% wins</small>`:''}</span><span class="bar"><i style="width:${Math.min(100,p)}%"></i></span></div>`).join('')}${/may miss/.test(h.sf)?'<p class="note">This source leaves out Warfare, Pursuit, Reversal, Riposte, Fervor and Weakening, so a newer set may be missing here.</p>':''}</section>`:''}
+ ${rows?`<section><h3>Finished build targets</h3><div class="stat head"><span>Stat</span><span></span><span class="v">Typical</span><span class="v aim">Aim for</span></div>${rows}<p class="note">${h.t.hp[0]!==''&&h.t.hp[2]!==''&&h.f!=='all-time'?'The bar covers the middle half of players and the line marks the typical one. “Aim for” is the top quarter.':'Only a typical build is known here, so the bar fills up to it and most targets match it.'} A plus sign means the source stops counting there. These are finished heroes, so on a new account follow the substat order first.</p></section>`:'<section><p class="note">No build data for this hero yet.</p></section>'}`;
+ $('star').onclick=()=>{mine.has(h.n)?mine.delete(h.n):mine.add(h.n);save();hero(h);list();$('star').focus()};
+ document.querySelectorAll('#list button').forEach(b=>b.setAttribute('aria-current',b.dataset.n===h.n)); save();
+}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=D.find(x=>x.n===b.dataset.n);history.replaceState(null,'','#'+slug(h.n));hero(h);if(innerWidth<=820)$('hero').scrollIntoView();else scrollTo(0,0)};
+$('filters').onsubmit=e=>{e.preventDefault();$('list').querySelector('button')?.click()};
+$('filters').oninput=()=>{list();save()};
+const from=()=>D.find(h=>slug(h.n)===location.hash.slice(1));
+const V={home:'home','heroes-all':'heroes',gear:'gear',data:'about'};
+function route(){
+ const k=location.hash.slice(1), h=from(), v=h?'heroes':V[k]||'home';
+ for(const i of ['home','heroes','gear','about'])$(i).hidden=i!==v;
+ document.querySelectorAll('nav a').forEach(a=>V[a.hash.slice(1)]===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='heroes'){hero(h||cur);list()}
+ if(v==='gear')engine();
+ document.querySelector('header').hidden=v==='home'; $('more').hidden=v!=='heroes'&&v!=='about';
+ if(v==='home'){$('start').focus({preventScroll:true});window.Title?.show()}else window.Title?.hide();
+ scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+// title screen: every set badge circles the Speed set
+const sets=[...new Set(D.flatMap(h=>h.s.flatMap(x=>x[0])))].filter(x=>x!=='Speed').sort();
+const pin=(a,r)=>a.map((x,i)=>{const g=i/a.length*2*Math.PI;return setImg(x).replace('<img',`<img style="left:${50+r*Math.cos(g)}%;top:${50+r*Math.sin(g)}%"`)}).join('');
+$('ring').innerHTML=`<div class="orbit">${pin(sets.slice(0,15),43)}${pin(sets.slice(15),27)}</div>${setImg('Speed').replace('<img','<img class="core"')}`;
+$('tally').innerHTML=Object.values(T).map(x=>[x,D.filter(h=>T[h.c]===x).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([x,n])=>`<div><span><strong>${x[1]}</strong><small>${x[2]}</small></span><span class="n">${n}</span><span class="bar"><i style="width:${n/D.length*100}%"></i></span></div>`).join('');
+window.SETS=['Speed',...sets];
+// gear check: what the reader sees, slot by slot, in the same order as the game
+const SAY={live:'Reading your game.',elsewhere:'Connected. Open Bulk Enhancement in Epic Seven and your pieces appear here.',inventory:'Your inventory is open. Click the weapon, helmet, armor, necklace, ring and boots tabs once each and I learn what every item looks like.',learning:'Learning what your items look like. Scroll down to show me more, then open the next tab.'};
+const ic=k=>`<img class="ic" src="icons/stat${ST[k][1]}.png" alt="${esc(ST[k][0])}" title="${esc(ST[k][0])}">`, n2=(v,p)=>v==null?'?':v.toLocaleString('en-US')+(p?'%':'');
+const grade=q=>q>=.85?'hi':q>=.7?'mi':'lo', bar=(q,s,p)=>`<span class="q ${!p&&['hp','attack','defense'].includes(s)?'fl':grade(q)}"><i style="width:${Math.round(q*100)}%"></i></span>`, pc=x=>x>0&&x<.01?'<1%':Math.round(x*100)+'%';
+const face=p=>p.call?[p.call.v,p.call.word]:['wait','Reading'], label=(s,p)=>(p||!['hp','attack','defense'].includes(s)?'':'Flat ')+(p||!['hp','attack','defense'].includes(s)?ST[s][0]:ST[s][0].replace(/^[AD]/,c=>c.toLowerCase()));
+let now=[], open=-1;   // open: the box you clicked, or -1 to follow the first one worth rolling
+function gear(a){
+ now=a;
+ $('pieces').innerHTML=[...Array(16)].map((_,i)=>{const p=a[i];if(!p)return `<li class="none">${i+1}</li>`;const [v,w]=face(p),r=p.call&&p.call.rolls;
+  const fl=x=>!x.pct&&['hp','attack','defense'].includes(x.stat);
+  return `<li><button class="pc ${v}${p.old?' old':''}" data-i="${i}" aria-pressed="false"><img class="pic" src="${PIC.get(p.id)||''}" alt=""><span><span class="go">${esc(w.replace('Roll to','Roll').replace('Not a keeper','Stop'))}</span><span class="sl">${p.enh?'+'+p.enh+' ':''}${esc(cap(p.slot))}</span></span><span class="st">${p.subs.map((x,k)=>`<span class="${r?(fl(x)?'fl':grade(r[k].q)):''}">${ic(x.stat)}${n2(x.value,x.pct)}</span>`).join('')}</span></button></li>`}).join('');
+ const t={roll:0,keep:0,stop:0,wait:0};a.forEach(p=>p&&t[face(p)[0]]++);
+ $('totals').innerHTML=a.some(Boolean)?Object.entries(t).filter(([k,n])=>k!=='wait'&&(n||k!=='keep')).map(([k,n])=>`<li class="${k}"><b>${n}</b>${k}</li>`).join(''):'';
+ if(open>=0&&!a[open])open=-1; floatDraw();
+ const f=a.findIndex(p=>p&&p.call&&p.call.v!=='stop'),s=open>=0?open:f>=0?f:a.findIndex(Boolean);
+ s>=0?one(s):$('one').hidden=true;
+}
+function one(i){
+ const p=now[i],d=$('one');if(!p)return;const [v,w]=face(p),c=p.call;d.className=v;d.hidden=false;document.querySelectorAll('.pc').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));const img=`<img class="big" src="${PIC.get(p.id)||''}" alt="Item picture">`;
+ const line=`${p.enh?'+'+p.enh+' ':''}${esc(p.slot?cap(p.slot):'Piece')}, ${n2(p.main.value,p.main.pct)} ${esc(ST[p.main.stat][0])}, ${esc(cap(p.set))} set${p.guess?'. New item, so I guessed the slot. Open its inventory tab once and I will know it':''}`;
+ if(!c){d.innerHTML=`<div class="hd">${img}<div><h2>Reading</h2><p class="dimmer">${line}</p></div></div>`;return}
+ d.innerHTML=`<div><div class="hd">${img}<div><h2>${esc(w)}</h2><p class="dimmer">${line}</p></div></div><div class="why"><strong>${v==='stop'?(c.next?'Why not roll it':'Why not keep it'):v==='keep'?'Why keep it':'Why roll it'}</strong>${c.why.map(x=>`<p>${esc(x)}</p>`).join('')}</div></div><div>
+ <div class="tl">${c.rolls.map(r=>{const m=Math.round(r.max/(1+r.rolls)),s=r.value-r.added,fl=!r.pct&&['hp','attack','defense'].includes(r.stat),u=r.pct?'%':'';
+  return `<div class="${r.rolls?(fl?'fl':grade(r.rq)):'zip'}"><span class="nm">${ic(r.stat)}${esc(label(r.stat,r.pct))}<b>${n2(r.value,r.pct)}</b></span>${r.rolls?`<span class="up">+${r.added}${u}<small>rolled${r.rolls>1?' in '+r.rolls:''}</small></span><span class="xy">${r.added} / ${m*r.rolls}</span>`:'<span class="up">No roll</span><span class="xy">&nbsp;</span>'}<span class="from">Started ${s} / ${m}</span></div>`}).join('')}</div>
+ <div class="ft">${c.next?`<p><strong>If +${c.next} lands on</strong> ${c.then.map(x=>`<span class="chip ${x.go?'roll':x.high?'maybe':'stop'}">${ic(x.stat)}${x.go?(c.next===15?'keep':'roll on'):x.high?'only if high':'stop'}</span>`).join('')}</p><p><strong>Chance at +15</strong> ${pc(c.keep)} good piece, ${pc(c.fast)} for 18+ speed, ${pc(c.quad)} for 4+ rolls in one stat</p>`:''}<p><strong>Fits</strong> ${c.heroes.length?c.heroes.slice(0,5).map(h=>esc(h.name)).join(', '):'nobody with this main stat'}</p></div></div>`;
+}
+// a small always-on-top window with the same 16 boxes, to keep over or beside the game
+let pip=null;
+const FLOAT=`*{box-sizing:border-box}body{margin:0;padding:6px;height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;background:#050a1c;color:#edf3ff;font:13px/1.25 "Alegreya Sans",system-ui,sans-serif}ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:4px;min-height:0}button{width:100%;height:100%;padding:0 2px;border:2px solid transparent;border-radius:6px;background:#101d49;color:#5f76b5;font:700 clamp(12px,4.4vw,20px)/1 inherit;font-family:inherit;cursor:pointer;overflow:hidden}.roll,.keep{background:#3ff0b0;color:#04102e}.keep{background:#6fd6ff}.stop{background:#5c2233;color:#ffb3bd}.wait{color:#a6b8e0}[aria-pressed=true]{border-color:#fff}p{margin:0;min-height:32px;max-height:64px;overflow:auto}`;
+function floatDraw(){
+ if(!pip)return;const d=pip.document,p=now[open];
+ d.querySelector('ol').innerHTML=[...Array(16)].map((_,i)=>{const q=now[i];if(!q)return `<li><button disabled>${i+1}</button></li>`;const [v,w]=face(q);return `<li><button class="${v}" style="opacity:${q.old?.2:1}" data-i="${i}" aria-pressed="${i===open}">${esc(v==='roll'?'+'+q.call.next:v==='keep'?'Keep':v==='stop'?'Stop':'...')}</button></li>`}).join('');
+ d.querySelector('p').textContent=p&&p.call?p.call.why[0]:now.some(Boolean)?'Green means roll to that level. Click a box to see why.':$('status').textContent;
+}
+if(window.documentPictureInPicture){$('float').hidden=false;$('float').onclick=async()=>{
+ if(pip)return pip.close();
+ try{pip=await documentPictureInPicture.requestWindow({width:330,height:230})}catch{return}
+ pip.document.title='Gear check';pip.document.head.insertAdjacentHTML('beforeend',`<style>${FLOAT}</style>`);pip.document.body.innerHTML='<ol></ol><p></p>';
+ pip.document.querySelector('ol').onclick=e=>{const b=e.target.closest('[data-i]');if(b){open=+b.dataset.i;one(open);floatDraw();keepLast()}};
+ pip.addEventListener('pagehide',()=>{pip=null;$('float').textContent='Float over the game'});$('float').textContent='Close the floating window';floatDraw();
+}}
+$('pieces').onclick=e=>{const b=e.target.closest('button');if(b){open=+b.dataset.i;one(open);floatDraw();keepLast()}};
+let shown=''; gear([]);
+// The reader runs in this browser (engine/worker.js). You share the game window, and pictures of it never leave your PC.
+const PIC=new Map(), RAW=new Map(), KEEP='e7-items', LAST='e7-last'; let eng=null, ready=false, busy=false, stream=null, vid=null, cv=null, last=null, calm=0, sent=0;
+const tell=(s,go)=>{$('status').textContent=s;$('connect').hidden=!go};
+const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function engine(){
+ if(eng)return; let saved=null;try{const k=localStorage.getItem(KEEP);if(k)saved=un64(k).buffer}catch{}
+ eng=new Worker('engine/worker.js?v=1798492376');
+ eng.onerror=e=>{eng=null;ready=false;tell('The reader could not load. Check your internet connection and try again.',true)};
+ eng.onmessage=({data:m})=>{
+  if(m.type==='tick')return snap();
+  if(m.type==='step'){if(stream)tell(m.text+'. The first time takes a little while.')}
+  else if(m.type==='ready'){ready=true;if(stream)tell('Looking at your game.')}
+  else if(m.type==='error'){busy=false;console.warn('reader:',m.text);if(!ready){eng=null;tell('The reader could not load: '+m.text,true)}else if(stream)tell('The reader hit a problem: '+m.text)}
+  else{busy=false;window.READ_MS=m.ms;for(const [id,b] of m.pics)RAW.set(id,b),PIC.set(id,URL.createObjectURL(new Blob([un64(b)],{type:'image/png'})));
+   if(m.memory)try{localStorage.setItem(KEEP,m.memory)}catch{}
+   show(m.state);if(m.state.more){calm=0;setTimeout(snap,10)}}
+ };
+ eng.postMessage({type:'start',saved});
+}
+// a reload brings the last pieces straight back; this tab remembers them until it is closed
+function keepLast(){try{const p=now.map(x=>x&&!x.old&&x.call?x:null);sessionStorage.setItem(LAST,JSON.stringify({p,open,r:p.filter(Boolean).map(x=>[x.id,RAW.get(x.id)])}))}catch{}}
+function bringBack(){try{const s=JSON.parse(sessionStorage.getItem(LAST)||'null');if(!s)return false;s.p=s.p.map(x=>x&&x.call?x:null);if(!s.p.some(Boolean))return false;const n=id=>'k'+String(id).replace(/^k/,'');
+ for(const [id,b] of s.r)if(b){RAW.set(n(id),b);PIC.set(n(id),URL.createObjectURL(new Blob([un64(b)],{type:'image/png'})))}
+ open=s.open??-1;gear(s.p.map(x=>x&&{...x,id:n(x.id)}));return true}catch{return false}}
+function show(s){
+ if(s.status==='live'&&s.more)s.pieces=s.pieces.map((p,i)=>p||(now[i]?{...now[i],old:true}:p));      // slots not read yet keep their last piece, faded
+ const live=s.status==='live',k=JSON.stringify([s.status,s.slot,s.known,s.pieces.map(p=>p&&[p.id,p.old])]);if(k===shown||!stream)return;shown=k;
+ const held=!live&&now.some(Boolean);tell(held&&s.status==='elsewhere'?'Your last pieces. They stay here until Bulk Enhancement shows something new.':SAY[s.status]||'');
+ if(live||!held){gear(s.pieces);if(live&&!s.more)keepLast()}else if(!s.known)gear(now);      // leaving the screen never clears the page
+ if(!live&&!s.known)return;
+ const use=new Set(s.pieces.filter(Boolean).map(p=>p.id));if(live&&PIC.size>80)for(const [id,u] of PIC)if(!use.has(id)){URL.revokeObjectURL(u);PIC.delete(id);RAW.delete(id)}
+ if(s.known)$('totals').innerHTML=Object.entries(s.known).map(([k,n])=>`<li class="${k===s.slot?'roll':'keep'}"><b>${n}</b>${esc(k==='boots'||n===1?k:k+'s')}</li>`).join('');
+}
+async function connect(){
+ if(!navigator.mediaDevices?.getDisplayMedia)return tell('This browser cannot share a window. Open this page in Chrome or Edge on the PC where you play.',true);
+ try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:8,displaySurface:'window',cursor:'never'},audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'})}catch{return tell('Nothing was shared. Click the button and choose the Epic Seven window.',true)}
+ const kind=stream.getVideoTracks()[0].getSettings().displaySurface;
+ if(kind&&kind!=='window'){stream.getTracks().forEach(x=>x.stop());stream=null;return tell('That was '+(kind==='monitor'?'your whole screen':'a browser tab')+', where other windows can cover the game. Connect again, open the Window tab and pick Epic Seven.',true)}      // a shared window is seen whole, whatever sits on top of it
+ stream.getVideoTracks()[0].onended=()=>{stream=null;shown='';tell('Sharing stopped. Your last pieces stay here. Connect again to keep going.',true)};
+ vid=document.createElement('video');vid.muted=true;vid.srcObject=stream;await vid.play();cv=document.createElement('canvas');last=null;calm=0;
+ tell(ready?'Looking at your game.':'Loading the reader. The first time takes a little while.');engine();
+}
+const mini=document.createElement('canvas');mini.width=160;mini.height=90;const mx=mini.getContext('2d',{willReadFrequently:true});
+let grab=null;
+async function snap(){
+ if(!stream||!ready||busy||!vid.videoWidth)return; let src=vid;
+ if(document.hidden&&window.ImageCapture){if(grab)return;try{grab=new ImageCapture(stream.getVideoTracks()[0]).grabFrame();src=await grab}catch{src=vid}finally{grab=null}if(!stream||busy)return}      // a hidden tab stops drawing its video, so ask for the picture directly
+ const w=src.width||vid.videoWidth,h=src.height||vid.videoHeight,t=performance.now();
+ mx.drawImage(src,0,0,160,90);const now=mx.getImageData(0,0,160,90).data;let d=!last;if(last)for(let i=0;i<now.length;i+=4)if(Math.abs(now[i]-last[i])+Math.abs(now[i+1]-last[i+1])>9){d=true;break}
+ last=now;calm=d?0:calm+1;if(calm>3&&t-sent<2500)return;      // nothing moved: only look again now and then
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h} const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0);src.close?.();const px=x.getImageData(0,0,w,h).data.buffer;
+ busy=true;sent=t;eng.postMessage({type:'see',pixels:px,w,h},[px]);
+}
+$('connect').onclick=connect; tell(bringBack()?'Your last pieces are back. Connect again to keep going.':'Open Epic Seven, then connect to it here.',true);
+cur=D.find(h=>h.n===mem.cur)||D[0]; route();
+}
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="scene.js?v=1798492376"></script>
+<script>if(!document.getElementById('home').hidden)window.Title?.show()</script>
+</body>
+</html>
