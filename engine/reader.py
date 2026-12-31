@@ -129,7 +129,8 @@ def text_strip(card, kind, row=0):
     g = cv2.cvtColor(card, cv2.COLOR_BGR2GRAY)
     if kind == 'main': return patch(g, 127, MAIN_Y, 61, 18)
     if kind == 'sub': return patch(g, 142, SUB_Y[row], 93, 15)
-    g = patch(card[:, :, 1], 36.5, 83, 34, 16).copy(); g[:int(2.6 * Z), :int(6 * Z)] = np.percentile(g, 25)      # the portrait of the hero wearing it pokes into this corner
+    c = patch(card, 36.5, 83, 34, 16).astype(np.int16); g = np.clip(c[:, :, 1] - np.clip(c[:, :, 0] - c[:, :, 1] - 12, 0, None), 0, 255).astype(np.uint8)      # yellow digits; the purple glow of otherworldly pieces shines into this strip and is taken out
+    g[:int(2.6 * Z), :int(6 * Z)] = np.percentile(g, 25)      # the portrait of the hero wearing it pokes into this corner
     return g
 
 def read_text(lib, card, kind, row=0):
@@ -170,7 +171,7 @@ def read_set(card):
 def otherworldly(card):
     """The purple glow around the item picture. These pieces are always epic and never take a low roll."""
     def glow(cx, cy, w, h): return cv2.inRange(cv2.cvtColor(patch(card, cx, cy, w, h), cv2.COLOR_BGR2HSV), (118, 71, 61), (150, 255, 255)).mean() / 255
-    return bool(glow(37, 7.6, 30, 2.4) > .5 and glow(5.5, 45, 3, 40) > .2)
+    return bool(glow(37, 7.6, 30, 2.4) > .3 and max(glow(x, 45, 3, 40) for x in (4.5, 5.5, 6.5)) > .15)      # ordinary pieces show none at all
 
 def read_grade(card):
     h = cv2.cvtColor(patch(card, 37, 40, 58, 52), cv2.COLOR_BGR2HSV); f = lambda a, b: float(cv2.inRange(h, (a, 110, 50), (b, 255, 255)).mean() / 255)
@@ -214,6 +215,9 @@ def read_piece(lib, card):
     d = []; other = otherworldly(card); g = 'epic' if other else read_grade(card); s, v, m = read_set(card); p = {'grade': g, 'other': other, 'set': s, 'doubt': d}
     if v < .75 or m < .06: d.append('set symbol unclear')
     k, v, m = lib.match('icon', icon_shape(card, -1)); p['main'] = {'stat': k, 'value': None, 'pct': False}; seen = lib.match('level', level_shape(card))[0]; pill = has_pill(card)
+    if k == 'locked':      # no item has a lock for a main stat: an empty box with the candle behind it, or something in the way
+        if v < .5 and not read(lib, card, 'score'): return None
+        k, v, m = next(l for _, l in lib.rank('icon', icon_shape(card, -1)) if l != 'locked'), 0, 0; p['main']['stat'] = k
     if m < .05 or v < .85: d.append('main stat symbol unclear')
     subs = []
     for r in range(4):

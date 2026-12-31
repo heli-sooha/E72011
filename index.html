@@ -135,11 +135,11 @@ section h3+.set{border:0;padding-top:0}
 #float{min-height:36px;padding:0 14px;font:500 15px var(--body);color:var(--ink);background:var(--up);border:1px solid #4a68bf;border-radius:9px;cursor:pointer}
 .sum ul{display:flex;gap:22px;margin:0 0 0 auto;padding:0;list-style:none;font-size:17px}
 .sum li b{font:400 28px/1 var(--disp);margin-right:7px;color:var(--c)}
-.roll{--c:#3ff0b0}.keep{--c:#6fd6ff}.stop{--c:#ff7f8f}.wait{--c:#6f8bd6}
+.roll{--c:#3ff0b0}.keep{--c:#6fd6ff}.stop,.delete{--c:#ff7f8f}.wait{--c:#6f8bd6}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(46px,8.4vh,68px);gap:7px;margin:0;padding:0;list-style:none}
 .none{display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;color:#5f76b5;font:400 17px var(--disp)}
 .pc{width:100%;height:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:9px;align-items:center;padding:3px 10px 3px 4px;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 20%,#0b1534),#0a1433 60%);overflow:hidden}
-.pc:hover{border-color:var(--c)}.pc.old{opacity:.22}      /* a new piece is in this slot and is being read */
+.pc:hover{border-color:var(--c)}.pc.old{animation:fade .3s .5s forwards}@keyframes fade{to{opacity:.22}}      /* a new piece is in this slot and is being read; a moment's doubt never shows */
 .pc[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--c),0 0 22px var(--c)}
 .pic{height:clamp(36px,calc(8.4vh - 10px),58px);width:auto;aspect-ratio:1;border-radius:6px;display:block}
 .pc .go{display:block;font:400 clamp(16px,1.5vw,21px)/1.1 var(--disp);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -159,6 +159,12 @@ section h3+.set{border:0;padding-top:0}
 .tl .xy{font-size:20px;line-height:1.2}.tl .from{margin-top:2px;font-size:14px;color:var(--dim)}
 .ft{display:grid;gap:3px;margin-top:10px;font-size:15px}.ft strong{color:var(--dim);font-weight:500;margin-right:6px}
 .maybe{--c:#ffd98a}
+.tag{font-weight:700;color:var(--t)}.Damage{--t:#ff9d8a}.Bruiser{--t:#ffcf73}.Tank{--t:#7fe3c4}.Debuffer{--t:#c9a7ff}.Speed{--t:#8fd4ff}
+.pc.stop:not([aria-pressed=true]){background:repeating-linear-gradient(135deg,#1c1230 0 9px,#0a1028 9px 18px);border-color:#6b3247}.pc.stop .pic{opacity:.5}      /* done with: the eye should go to the others */
+.pc .st i{display:block;height:10px;font:400 10px/10px system-ui,sans-serif;text-align:center;white-space:nowrap}.pc .st i b{color:var(--g)}
+.pic.ow{box-shadow:0 0 0 2px #a86bff}
+#push{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 16px;min-height:38px;margin:0 0 10px;font-size:17px}#push strong{font:400 27px/1.15 var(--disp);color:#3ff0b0}#push.done strong{color:var(--ink)}#push span{color:var(--ink)}#push small{margin-left:auto;font-size:15px;color:var(--dim)}
+.pc.next{box-shadow:0 0 0 1px #3ff0b0}
 .chip{display:inline-flex;align-items:center;gap:5px;margin:0 5px 0 0;padding:1px 10px;border-radius:99px;border:1px solid var(--c);color:var(--c)}.chip .ic{width:16px;height:16px}
 @media(max-height:680px){header{min-height:46px}nav a{height:46px}.sum{min-height:34px;margin-bottom:4px}#gear{padding-top:6px}}
 @media(max-width:860px){#one{grid-template-columns:minmax(0,1fr)}.pc{grid-template-columns:auto minmax(0,1fr)}.pc .st{display:none}}
@@ -179,6 +185,7 @@ section h3+.set{border:0;padding-top:0}
 <div id="gear" hidden>
 <div class="sum"><p id="status" aria-live="polite"></p><button id="connect" class="btn" hidden>Connect to Epic Seven</button><button id="float" hidden>Float over the game</button><ul id="totals"></ul></div>
 <div class="mode"><span role="group" aria-label="How strict"><button data-mode="strict">Strict</button><button data-mode="hard">Hard</button></span><p id="mode-says"></p></div>
+<div id="push" aria-live="polite" hidden></div>
 <ol class="grid" id="pieces"></ol>
 <div id="one" aria-live="polite" hidden></div>
 </div>
@@ -212,7 +219,7 @@ section h3+.set{border:0;padding-top:0}
 <li>Usage only counts ranked arena, so heroes used for hunts or Guild War can look unpopular.</li>
 <li>Sources may share some of the same player uploads, so their agreement is not full proof.</li></ul>
 </div>
-<script src="heroes.js?v=1798665106"></script>
+<script src="heroes.js?v=1798753440"></script>
 <script>
 {
 const $=i=>document.getElementById(i), D=window.HEROES;
@@ -293,39 +300,55 @@ window.SETS=['Speed',...sets];
 const SAY={live:'Reading your game.',elsewhere:'Connected. Open Bulk Enhancement in Epic Seven and your pieces appear here.',inventory:'Your inventory is open. Click the weapon, helmet, armor, necklace, ring and boots tabs once each and I learn what every item looks like.',learning:'Learning what your items look like. Scroll down to show me more, then open the next tab.'};
 const ic=k=>`<img class="ic" src="icons/stat${ST[k][1]}.png" alt="${esc(ST[k][0])}" title="${esc(ST[k][0])}">`, n2=(v,p)=>v==null?'?':v.toLocaleString('en-US')+(p?'%':'');
 const grade=q=>q>=.85?'hi':q>=.7?'mi':'lo', bar=(q,s,p)=>`<span class="q ${!p&&['hp','attack','defense'].includes(s)?'fl':grade(q)}"><i style="width:${Math.round(q*100)}%"></i></span>`, pc=x=>x>0&&x<.01?'<1%':Math.round(x*100)+'%';
-const face=p=>p.call?[p.call.v,p.call.word]:['wait','Reading'], label=(s,p)=>(p||!['hp','attack','defense'].includes(s)?'':'Flat ')+(p||!['hp','attack','defense'].includes(s)?ST[s][0]:ST[s][0].replace(/^[AD]/,c=>c.toLowerCase()));
+const face=p=>p.call?[p.call.v,p.call.next||p.call.v!=='stop'?p.call.word:'Delete']:['wait','Reading'], label=(s,p)=>(p||!['hp','attack','defense'].includes(s)?'':'Flat ')+(p||!['hp','attack','defense'].includes(s)?ST[s][0]:ST[s][0].replace(/^[AD]/,c=>c.toLowerCase()));
 let now=[], open=-1;   // open: the box you clicked, or -1 to follow the first one worth rolling
 const MODES={strict:'Rolls while there is a real chance: a hero wants it, speed keeps hitting, or an otherworldly piece can still reach a glory line.',hard:'Saves materials. Only near-perfect pieces, 105+ glory scores, or one stat with 4 to 5 rolls.'};
 let mode='strict';try{if(localStorage.getItem('e7-mode')==='hard')mode='hard'}catch{}
 const pick=p=>{if(!p||!p.call)return p;const both=p.both||p.call;return{...p,both,call:mode==='hard'&&both.hard||both}};      // every piece arrives with both verdicts, so switching is instant
 function setMode(m){mode=m;try{localStorage.setItem('e7-mode',m)}catch{}document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('mode-says').textContent=MODES[m];if(now.some(Boolean))gear(now)}
+// only boxes that really changed are drawn again, so the rest never flicker
+function patch(ul,list){if(!ul.was||ul.children.length!==list.length)ul.innerHTML=list.join('');else list.forEach((h,i)=>{if(ul.was[i]!==h)ul.children[i].outerHTML=h});ul.was=list}
+const SIGN={hi:'▲',mi:'●',lo:'▼',fl:'–'}, isFlat=x=>!x.pct&&['hp','attack','defense'].includes(x.stat), rq=r=>isFlat(r)?'fl':grade(r.rq);
+// the one button to press now, and the quickest way to select the right pieces for it
+function push(){
+ const here=now.map((p,i)=>p&&i).filter(i=>i!==null&&i!==undefined), busy=here.filter(i=>now[i].old||!now[i].call).length, by={};
+ here.forEach(i=>{const c=now[i].call;if(c&&!now[i].old&&c.v==='roll')(by[c.next]??=[]).push(i)});
+ const lv=Object.keys(by).map(Number).sort((a,b)=>by[b].length-by[a].length||a-b), to=lv[0], go=by[to]||[], off=here.filter(i=>!go.includes(i)), n=a=>a.map(i=>i+1).join(', ');
+ return {here,busy,to,go,how:!go.length?'':!off.length?'Select All':off.length<go.length?'Select All, then tap off '+n(off):'Select only '+n(go),then:lv.slice(1).sort((a,b)=>a-b).map(l=>`+${l} for ${n(by[l])}`).join(', ')};
+}
+// nothing left to roll: which ones to lock, and what happens to the others
+function done(P){const k=P.here.filter(i=>now[i].call&&now[i].call.v==='keep').map(i=>i+1);return k.length?`Lock ${k.join(', ')}.${k.length<P.here.length?' The rest can go.':''}`:'None of these is a keeper.'}
 function gear(a){
- now=a=a.map(pick);
- $('pieces').innerHTML=[...Array(16)].map((_,i)=>{const p=a[i];if(!p)return `<li class="none">${i+1}</li>`;const [v,w]=face(p),r=p.call&&p.call.rolls;
-  const fl=x=>!x.pct&&['hp','attack','defense'].includes(x.stat);
-  return `<li><button class="pc ${v}${p.old?' old':''}" data-i="${i}" aria-pressed="false"><img class="pic" src="${PIC.get(p.id)||''}" alt=""><span><span class="go">${esc(w.replace('Roll to','Roll').replace('Not a keeper','Stop'))}</span><span class="sl">${p.enh?'+'+p.enh+' ':''}${esc(cap(p.slot))}${p.other?', otherworldly':''}</span></span><span class="st">${p.subs.map((x,k)=>`<span class="${r?(fl(x)?'fl':grade(r[k].q)):''}">${ic(x.stat)}${n2(x.value,x.pct)}</span>`).join('')}</span></button></li>`}).join('');
- const t={roll:0,keep:0,stop:0,wait:0};a.forEach(p=>p&&t[face(p)[0]]++);
- $('totals').innerHTML=a.some(Boolean)?Object.entries(t).filter(([k,n])=>k!=='wait'&&(n||k!=='keep')).map(([k,n])=>`<li class="${k}"><b>${n}</b>${k}</li>`).join(''):'';
+ now=a=a.map(pick);const P=push(), luck={hi:0,mi:0,lo:0};
+ a.forEach(p=>p&&p.call&&p.call.rolls.forEach(r=>{if(r.rolls)luck[isFlat(r)?'lo':grade(r.rq)]+=r.rolls}));const rolled=luck.hi+luck.mi+luck.lo;
+ $('push').hidden=!P.here.length;$('push').className=P.go.length?'':'done';
+ $('push').innerHTML=P.busy?`<strong>Reading ${P.busy} more</strong>`:`<strong>${P.go.length?`Press +${P.to} Level`:'Batch done'}</strong><span>${P.how||done(P)}</span>${P.then?`<span class="dimmer">Then ${P.then}</span>`:''}${rolled?`<small>Rolls: ${luck.hi} high, ${luck.mi} okay, ${luck.lo} low or flat</small>`:''}`;
+ patch($('pieces'),[...Array(16)].map((_,i)=>{const p=a[i];if(!p)return `<li class="none">${i+1}</li>`;const [v,w]=face(p),r=p.call&&p.call.rolls;
+  return `<li><button class="pc ${v}${p.old?' old':''}${!P.busy&&P.go.includes(i)?' next':''}" data-i="${i}" aria-pressed="false"><img class="pic${p.other?' ow':''}" src="${PIC.get(p.id)||''}" alt="${p.other?'Otherworldly':''}"><span><span class="go">${esc(w.replace('Roll to','Roll'))}</span><span class="sl">${p.call&&p.call.role?`<span class="tag ${p.call.role}">${p.call.role}</span> `:''}${esc(p.call&&p.call.role?p.slot:cap(p.slot))}</span></span><span class="st">${p.subs.map((x,k)=>`<span class="${r?(isFlat(x)?'fl':grade(r[k].q)):''}">${ic(x.stat)}${n2(x.value,x.pct)}<i>${r&&r[k].rolls?`<b class="${rq(r[k])}" title="${r[k].rolls} roll${r[k].rolls>1?'s':''}, +${r[k].added}">${SIGN[rq(r[k])].repeat(r[k].rolls)}</b>`:''}</i></span>`).join('')}</span></button></li>`}));
+ const t={roll:0,stop:0,keep:0,delete:0,wait:0};a.forEach(p=>{if(p){const [v,w]=face(p);t[w==='Delete'?'delete':v]++}});
+ $('totals').innerHTML=a.some(Boolean)?Object.entries(t).filter(([k,n])=>k!=='wait'&&(n||k==='roll'||k==='stop')).map(([k,n])=>`<li class="${k}"><b>${n}</b>${k}</li>`).join(''):'';
  if(open>=0&&!a[open])open=-1; floatDraw();
  const f=a.findIndex(p=>p&&p.call&&p.call.v!=='stop'),s=open>=0?open:f>=0?f:a.findIndex(Boolean);
  s>=0?one(s):$('one').hidden=true;
 }
+// heroes you marked as yours that want this main stat and all but one of its subs
+const mineFor=p=>D.filter(h=>mine.has(h.n)&&(['weapon','helmet','armor'].includes(p.slot)||p.main.pct&&h.p.includes(p.main.stat)||p.main.stat==='speed'&&h.p.includes('speed'))).map(h=>[h,p.subs.filter(x=>!isFlat(x)&&[...h.p,h.x].includes(x.stat)).length]).filter(x=>x[1]>=p.subs.length-1).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
 function one(i){
  const p=now[i],d=$('one');if(!p)return;const [v,w]=face(p),c=p.call;d.className=v;d.hidden=false;document.querySelectorAll('.pc').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));const img=`<img class="big" src="${PIC.get(p.id)||''}" alt="Item picture">`;
- const line=`${p.enh?'+'+p.enh+' ':''}${esc(p.slot?cap(p.slot):'Piece')}, ${n2(p.main.value,p.main.pct)} ${esc(ST[p.main.stat][0])}, ${esc(cap(p.set))} set${p.guess?'. New item, so I guessed the slot. Open its inventory tab once and I will know it':''}`;
+ const line=`${p.enh?'+'+p.enh+' ':''}${p.other?(p.enh?'o':'O')+'therworldly ':''}${c&&c.role?`<span class="tag ${c.role}">${c.role}</span> `:''}${esc(p.slot?p.slot:'piece')}, ${n2(p.main.value,p.main.pct)} ${esc(ST[p.main.stat][0])}, ${esc(cap(p.set))} set${p.guess?'. New item, so I guessed the slot. Open its inventory tab once and I will know it':''}`;
  if(!c){d.innerHTML=`<div class="hd">${img}<div><h2>Reading</h2><p class="dimmer">${line}</p></div></div>`;return}
- d.innerHTML=`<div><div class="hd">${img}<div><h2>${esc(w)}</h2><p class="dimmer">${line}</p></div></div><div class="why"><strong>${v==='stop'?(c.next?'Why not roll it':'Why not keep it'):v==='keep'?'Why keep it':'Why roll it'}</strong>${c.why.map(x=>`<p>${esc(x)}</p>`).join('')}</div></div><div>
+ d.innerHTML=`<div><div class="hd">${img}<div><h2>${esc(w)}</h2><p class="dimmer">${line}</p></div></div><div class="why"><strong>${v==='stop'?(c.next?'Why not roll it':'Why delete it'):v==='keep'?'Why keep it':'Why roll it'}</strong>${c.why.map(x=>`<p>${esc(x)}</p>`).join('')}</div></div><div>
  <div class="tl">${c.rolls.map(r=>{const m=Math.round(r.max/(1+r.rolls)),s=r.value-r.added,fl=!r.pct&&['hp','attack','defense'].includes(r.stat),u=r.pct?'%':'';
-  return `<div class="${r.rolls?(fl?'fl':grade(r.rq)):'zip'}"><span class="nm">${ic(r.stat)}${esc(label(r.stat,r.pct))}<b>${n2(r.value,r.pct)}</b></span>${r.rolls?`<span class="up">+${r.added}${u}<small>rolled${r.rolls>1?' in '+r.rolls:''}</small></span><span class="xy">${r.added} / ${m*r.rolls}</span>`:'<span class="up">No roll</span><span class="xy">&nbsp;</span>'}<span class="from">Started ${s} / ${m}</span></div>`}).join('')}</div>
- <div class="ft">${c.next?`<p><strong>If +${c.next} lands on</strong> ${c.then.map(x=>`<span class="chip ${x.go?'roll':x.high?'maybe':'stop'}">${ic(x.stat)}${x.go?(c.next===15?'keep':'roll on'):x.high?'only if high':'stop'}</span>`).join('')}</p><p><strong>Chance at +15</strong> ${pc(c.keep)} good piece, ${pc(c.fast)} for 18+ speed, ${pc(c.quad)} for 4+ rolls in one stat</p>`:''}${c.glory?`<p><strong>Glory</strong> ${c.next?`${c.glory.low} to ${c.glory.high} when finished, ${pc(c.glory.p102)} for 102+, ${pc(c.glory.p105)} for 105+`+c.glory.lines.map(x=>`, ${pc(x.p)} for ${x.from}${x.stat==='speed'?'+':'%+'} ${esc(ST[x.stat][0].toLowerCase())}`).join(''):`${c.glory.mid} when finished`}</p>`:''}<p><strong>Fits</strong> ${c.heroes.length?c.heroes.slice(0,5).map(h=>esc(h.name)).join(', '):'nobody with this main stat'}</p></div></div>`;
+  return `<div class="${r.rolls?(fl?'fl':grade(r.rq)):'zip'}"><span class="nm">${ic(r.stat)}${esc(label(r.stat,r.pct))}<b>${n2(r.value,r.pct)}</b></span>${r.rolls?`<span class="up">+${r.added}${u}<small>rolled${r.rolls>1?' in '+r.rolls:''}</small></span><span class="xy">${r.added} / ${m*r.rolls}</span>`:'<span class="up">No roll</span><span class="xy">&nbsp;</span>'}<span class="from">Started ${s} / ${m}${c.next?`, best case ${n2(r.best,r.pct)}`:p.level===85?`, <b>${n2(r.best,r.pct)} after reforging</b>`:''}</span></div>`}).join('')}</div>
+ <div class="ft">${c.next?`${c.then.length?`<p><strong>If +${c.next} lands on</strong> ${c.then.map(x=>`<span class="chip ${x.go?'roll':x.high?'maybe':'stop'}">${ic(x.stat)}${x.go?(c.next===15?'keep':'roll on'):x.high?(c.next===15?'keep if high':'only if high'):c.next===15?'delete':'stop'}</span>`).join('')}</p>`:''}<p><strong>Chance at +15</strong> ${pc(c.keep)} good piece, ${pc(c.fast)} for 18+ speed, ${pc(c.quad)} for 4+ rolls in one stat</p>`:''}${c.glory?`<p><strong>Glory</strong> ${c.next?`${c.glory.low} to ${c.glory.high} ${p.level===85?'after reforging':'when finished'}, ${pc(c.glory.p103)} for 103+, ${c.glory.usable>=.01?pc(c.glory.usable)+' for a usable 102, ':''}${pc(c.glory.p105)} for 105+`+c.glory.lines.map(x=>`, ${pc(x.p)} for ${x.from}${x.stat==='speed'?'+':'%+'} ${esc(ST[x.stat][0].toLowerCase())}`).join(''):`${c.glory.mid} ${p.level===85?'after reforging':'when finished'}`}</p>`:''}${c.swap?`<p><strong>Gem swap at +15</strong> ${esc(label(c.swap.from,c.swap.pct))} to ${c.swap.to.map(s=>esc(ST[s][0].replace(/^[A-Z](?=[a-z])/,q=>q.toLowerCase())+(['hp','attack','defense'].includes(s)?'%':''))).join(' or ')}</p>`:''}${mineFor(p).length?`<p><strong>Your heroes</strong> ${mineFor(p).slice(0,5).map(h=>esc(h.n)).join(', ')}</p>`:''}<p><strong>Fits</strong> ${c.heroes.length?c.heroes.slice(0,5).map(h=>esc(h.name)).join(', '):'nobody with this main stat'}</p></div></div>`;
 }
 // a small always-on-top window with the same 16 boxes, to keep over or beside the game
 let pip=null;
-const FLOAT=`*{box-sizing:border-box}body{margin:0;padding:6px;height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;background:#050a1c;color:#edf3ff;font:13px/1.25 "Alegreya Sans",system-ui,sans-serif}ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:4px;min-height:0}button{width:100%;height:100%;padding:0 2px;border:2px solid transparent;border-radius:6px;background:#101d49;color:#5f76b5;font:700 clamp(12px,4.4vw,20px)/1 inherit;font-family:inherit;cursor:pointer;overflow:hidden}.roll,.keep{background:#3ff0b0;color:#04102e}.keep{background:#6fd6ff}.stop{background:#5c2233;color:#ffb3bd}.wait{color:#a6b8e0}[aria-pressed=true]{border-color:#fff}p{margin:0;min-height:32px;max-height:64px;overflow:auto}`;
+const FLOAT=`*{box-sizing:border-box}body{margin:0;padding:6px;height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;background:#050a1c;color:#edf3ff;font:13px/1.25 "Alegreya Sans",system-ui,sans-serif}ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:4px;min-height:0}button{width:100%;height:100%;padding:0 2px;border:2px solid transparent;border-radius:6px;background:#101d49;color:#5f76b5;font:700 clamp(12px,4.4vw,20px)/1 inherit;font-family:inherit;cursor:pointer;overflow:hidden}.roll,.keep{background:#3ff0b0;color:#04102e}.keep{background:#6fd6ff}.stop{background:#5c2233;color:#ffb3bd}.wait{color:#a6b8e0}[data-old]{animation:fade .3s .5s forwards}@keyframes fade{to{opacity:.2}}[aria-pressed=true]{border-color:#fff}button.dim{opacity:.4}p{margin:0;min-height:32px;max-height:72px;overflow:auto}p b{color:#3ff0b0}`;
 function floatDraw(){
- if(!pip)return;const d=pip.document,p=now[open];
- d.querySelector('ol').innerHTML=[...Array(16)].map((_,i)=>{const q=now[i];if(!q)return `<li><button disabled>${i+1}</button></li>`;const [v,w]=face(q);return `<li><button class="${v}" style="opacity:${q.old?.2:1}" data-i="${i}" aria-pressed="${i===open}">${esc(v==='roll'?'+'+q.call.next:v==='keep'?'Keep':v==='stop'?'Stop':'...')}</button></li>`}).join('');
- d.querySelector('p').textContent=p&&p.call?p.call.why[0]:now.some(Boolean)?'Green means roll to that level. Click a box to see why.':$('status').textContent;
+ if(!pip)return;const d=pip.document,p=now[open],P=push();
+ patch(d.querySelector('ol'),[...Array(16)].map((_,i)=>{const q=now[i];if(!q)return `<li><button disabled>${i+1}</button></li>`;const [v,w]=face(q);return `<li><button class="${v}${v==='roll'&&!P.busy&&!P.go.includes(i)?' dim':''}" ${q.old?'data-old ':''}data-i="${i}" aria-pressed="${i===open}">${esc(v==='roll'?'+'+q.call.next:v==='keep'?'Keep':v==='stop'?(w==='Delete'?w:'Stop'):'...')}</button></li>`}));
+ d.querySelector('p').innerHTML=!P.here.length?esc($('status').textContent):(P.busy?`<b>Reading ${P.busy} more</b>`:P.go.length?`<b>Press +${P.to} Level.</b> ${P.how}.`:`<b>Batch done.</b> ${done(P)}`)+(p&&p.call?`<br>Box ${open+1}: ${esc(p.call.why[0])}`:'');
 }
 if(window.documentPictureInPicture){$('float').hidden=false;$('float').onclick=async()=>{
  if(pip)return pip.close();
@@ -337,12 +360,12 @@ if(window.documentPictureInPicture){$('float').hidden=false;$('float').onclick=a
 $('pieces').onclick=e=>{const b=e.target.closest('button');if(b){open=+b.dataset.i;one(open);floatDraw();keepLast()}};
 let shown=''; gear([]);
 // The reader runs in this browser (engine/worker.js). You share the game window, and pictures of it never leave your PC.
-const PIC=new Map(), RAW=new Map(), KEEP='e7-items', LAST='e7-last'; let eng=null, ready=false, busy=false, stream=null, vid=null, cv=null, last=null, calm=0, sent=0;
+const PIC=new Map(), RAW=new Map(), KEEP='e7-items', LAST='e7-last2'; let eng=null, ready=false, busy=false, stream=null, vid=null, cv=null, last=null, calm=0, sent=0;
 const tell=(s,go)=>{$('status').textContent=s;$('connect').hidden=!go};
 const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function engine(){
  if(eng)return; let saved=null;try{const k=localStorage.getItem(KEEP);if(k)saved=un64(k).buffer}catch{}
- eng=new Worker('engine/worker.js?v=1798665106');
+ eng=new Worker('engine/worker.js?v=1798753440');
  eng.onerror=e=>{eng=null;ready=false;tell('The reader could not load. Check your internet connection and try again.',true)};
  eng.onmessage=({data:m})=>{
   if(m.type==='tick')return snap();
@@ -395,7 +418,7 @@ cur=D.find(h=>h.n===mem.cur)||D[0]; route();
 }
 </script>
 <script src="vendor/three.min.js"></script>
-<script src="scene.js?v=1798665106"></script>
+<script src="scene.js?v=1798753440"></script>
 <script>if(!document.getElementById('home').hidden)window.Title?.show()</script>
 </body>
 </html>
