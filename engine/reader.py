@@ -167,6 +167,11 @@ def read_set(card):
     first = sorted(((_find(small, *_badges[n][1]), n) for n in SETS), reverse=True)[:5]   # quick look at all of them, close look at the best five
     r = sorted(((max(_find(p, s, m) for s, m in _badges[n][0]), n) for _, n in first), reverse=True); return r[0][1], r[0][0], r[0][0] - r[1][0]
 
+def otherworldly(card):
+    """The purple glow around the item picture. These pieces are always epic and never take a low roll."""
+    def glow(cx, cy, w, h): return cv2.inRange(cv2.cvtColor(patch(card, cx, cy, w, h), cv2.COLOR_BGR2HSV), (118, 71, 61), (150, 255, 255)).mean() / 255
+    return bool(glow(37, 7.6, 30, 2.4) > .5 and glow(5.5, 45, 3, 40) > .2)
+
 def read_grade(card):
     h = cv2.cvtColor(patch(card, 37, 40, 58, 52), cv2.COLOR_BGR2HSV); f = lambda a, b: float(cv2.inRange(h, (a, 110, 50), (b, 255, 255)).mean() / 255)
     c = {'heroic': f(138, 166), 'rare': f(98, 118), 'good': f(40, 80), 'epic': f(0, 6) + f(170, 180)}
@@ -206,7 +211,7 @@ def read_piece(lib, card):
     from decode import read
     from itertools import product
     if not has_piece(card): return None
-    d = []; g = read_grade(card); s, v, m = read_set(card); p = {'grade': g, 'set': s, 'doubt': d}
+    d = []; other = otherworldly(card); g = 'epic' if other else read_grade(card); s, v, m = read_set(card); p = {'grade': g, 'other': other, 'set': s, 'doubt': d}
     if v < .75 or m < .06: d.append('set symbol unclear')
     k, v, m = lib.match('icon', icon_shape(card, -1)); p['main'] = {'stat': k, 'value': None, 'pct': False}; seen = lib.match('level', level_shape(card))[0]; pill = has_pill(card)
     if m < .05 or v < .85: d.append('main stat symbol unclear')

@@ -38,10 +38,10 @@ class Eyes:
     def facts(p):
         """What makes a piece that piece. None for an empty slot, 'unclear' when the read cannot be trusted."""
         if p is None: return None
-        return 'unclear' if p['doubt'] else (p['grade'], p['level'], p['enh'], p['set'], p['slot'], str(p['main']), str(p['subs']))
+        return 'unclear' if p['doubt'] else (p['grade'], p['other'], p['level'], p['enh'], p['set'], p['slot'], str(p['main']), str(p['subs']))
     @staticmethod
     def kin(p, q):
-        same = lambda x: (x['grade'], x['level'], x['enh'], x['set'], x['slot'], x['score'], str(x['main']), [(s['stat'], s['rolls']) for s in x['subs']])
+        same = lambda x: (x['grade'], x['other'], x['level'], x['enh'], x['set'], x['slot'], x['score'], str(x['main']), [(s['stat'], s['rolls']) for s in x['subs']])
         return bool(p and q) and not q['doubt'] and same(p) == same(q)
     def proven(self, cards, small):
         """At least one piece reads cleanly: its level, main stat, rolls and score all add up, which artwork never does."""
