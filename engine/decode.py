@@ -2,7 +2,7 @@
 import cv2, numpy as np
 from reader import shape, unit, text_strip, TEXT
 
-def ink(strip):
+def ink(strip, far=26):
     g = strip.astype(np.float32); g -= np.percentile(g, 25); top = np.percentile(g, 99.5)
     if top < 22: return None, []
     g = np.clip(g / top, 0, 1); c = g.max(0); loc = cv2.dilate(c[None], np.ones((1, 49), np.uint8))[0]; on = (c > .3 * loc) & (c > .13); runs = []; x = 0
@@ -14,15 +14,15 @@ def ink(strip):
             x = e
         else: x += 1
     for i in range(1, len(runs)):
-        if runs[i][0] - runs[i - 1][1] > 26: runs = runs[:i]; break      # far from the text
+        if runs[i][0] - runs[i - 1][1] > far: runs = runs[:i]; break      # far from the text
     return g, runs
 
-def spans(g, runs):
+def spans(g, runs, most=4):
     """All candidate characters as (from, to), plus the points a reading may pass through."""
     p = g.sum(0); cuts = []
     for a, b in runs:
         mids = [k for k in range(a + 5, b - 4) if p[k] <= p[k - 1] and p[k] <= p[k + 1] and p[k] < .8 * p[a:b].max()] if b - a > 14 else []
-        cuts.append((a, [a] + sorted(sorted(mids, key=lambda k: p[k])[:4]) + [b]))
+        cuts.append((a, [a] + sorted(sorted(mids, key=lambda k: p[k])[:most if b - a > 50 else 4]) + [b]))
     pts = []   # every boundary: (x where a character may start, x where the one before may end)
     out = []
     for i, (_, c) in enumerate(cuts):
@@ -73,12 +73,20 @@ def grammar(kind, unit_rule):
     def done(st): return st[0] == 'end' or (st[0] == 'u') or (st[0] == 'n' and st[1] and (kind == 'score' or unit_rule != '%'))
     return step, done
 
-def read(lib, card, kind, row=0, rule=None, text=None, keep=8):
+def missing(st, ch):
+    """A bracket or plus so thin that a small window never drew it: (what was not seen, the state after the character that was)."""
+    part, n, pct = st
+    if part == 'o' and ch in '12345': return '(', ('r', 1, pct)
+    if ch == '(' and (part == 'c' or part == 'a' and n and not pct): return ')', ('r', 0, pct)
+    if ch == '+' and (part == 'u' or part == 'n' and n): return '(', ('a', 0, pct)
+
+def read(lib, card, kind, row=0, rule=None, text=None, keep=8, far=26, loose=False):
     """The best readings of a line as [(text, quality 0-1, characters)]. With 'text' given, only that reading: used for learning."""
-    g, runs = ink(text_strip(card, kind, row))
+    g, runs = ink(text_strip(card, kind, row), far)
     if g is None or not runs: return []
-    sp, end = spans(g, runs); sh = [shape(g[:, a:b]) for _, _, a, b in sp]; labels, V = rates(lib, kind, sh); step, done = grammar(kind, rule); by = {}
+    sp, end = spans(g, runs, 8 if loose else 4); sh = [shape(g[:, a:b]) for _, _, a, b in sp]; labels, V = rates(lib, kind, sh); step, done = grammar(kind, rule); by = {}
     for k, s in enumerate(sp): by.setdefault(s[0], []).append(k)
+    plus = labels.index('+') if '+' in labels else None      # after '(' only a plus can come, however broken a small window draws it
     likely = [[i for i in np.argsort(-v)[:6] if v[i] > .5] for v in V]
     total = sum(b - a for a, b in runs); beam = {(0, 0): [(0., '', ('n', 0, False), [])]}; order = sorted({s[0] for s in sp} | {s[1] for s in sp})
     for at in order:
@@ -87,17 +95,20 @@ def read(lib, card, kind, row=0, rule=None, text=None, keep=8):
         for sc, tx, st, path in now:
             for k in by.get(at, ()):
                 w = sp[k][3] - sp[k][2]
-                for li in (likely[k] if text is None else range(len(labels))):
+                for li in (range(len(labels)) if text is not None else likely[k] if st[0] != 'p' or plus is None or plus in likely[k] else likely[k] + [plus]):
                     ch = labels[li]
                     if text is not None:
                         if len(tx) >= len(text) or text[len(tx)] != ch: continue
                         ns = st
                     else:
                         ns = step(st, ch)
+                        if ns is None and st[0] == 'p' and ch.isdigit(): beam.setdefault(sp[k][1], []).append((sc + w * (V[k, li] - 1) - 4, tx + '+' + ch, ('a', 1, st[2]), path + [k])); continue      # or it is too faint to see at all
+                        if ns is None and loose and kind == 'sub' and missing(st, ch): un, ns = missing(st, ch); beam.setdefault(sp[k][1], []).append((sc + w * (V[k, li] - 1) - 4, tx + un + ch, ns, path + [k])); continue
                         if ns is None: continue
                     beam.setdefault(sp[k][1], []).append((sc + w * (V[k, li] - 1), tx + ch, ns, path + [k]))
     best = {}
     for sc, tx, st, path in beam.get(end, []):
+        if loose and text is None and st[0] == 'r' and st[1]: sc, tx, st = sc - 4, tx + ')', ('end', 0, st[2])
         if (tx == text) if text is not None else done(st):
             q = 1 + sc / max(total, 1)
             if tx not in best or q > best[tx][0]: best[tx] = (q, path)

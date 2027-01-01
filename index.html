@@ -219,7 +219,7 @@ section h3+.set{border:0;padding-top:0}
 <li>Usage only counts ranked arena, so heroes used for hunts or Guild War can look unpopular.</li>
 <li>Sources may share some of the same player uploads, so their agreement is not full proof.</li></ul>
 </div>
-<script src="heroes.js?v=1798753440"></script>
+<script src="heroes.js?v=1798778177"></script>
 <script>
 {
 const $=i=>document.getElementById(i), D=window.HEROES;
@@ -302,7 +302,7 @@ const ic=k=>`<img class="ic" src="icons/stat${ST[k][1]}.png" alt="${esc(ST[k][0]
 const grade=q=>q>=.85?'hi':q>=.7?'mi':'lo', bar=(q,s,p)=>`<span class="q ${!p&&['hp','attack','defense'].includes(s)?'fl':grade(q)}"><i style="width:${Math.round(q*100)}%"></i></span>`, pc=x=>x>0&&x<.01?'<1%':Math.round(x*100)+'%';
 const face=p=>p.call?[p.call.v,p.call.next||p.call.v!=='stop'?p.call.word:'Delete']:['wait','Reading'], label=(s,p)=>(p||!['hp','attack','defense'].includes(s)?'':'Flat ')+(p||!['hp','attack','defense'].includes(s)?ST[s][0]:ST[s][0].replace(/^[AD]/,c=>c.toLowerCase()));
 let now=[], open=-1;   // open: the box you clicked, or -1 to follow the first one worth rolling
-const MODES={strict:'Rolls while there is a real chance: a hero wants it, speed keeps hitting, or an otherworldly piece can still reach a glory line.',hard:'Saves materials. Only near-perfect pieces, 105+ glory scores, or one stat with 4 to 5 rolls.'};
+const MODES={strict:'Rolls while there is a real chance: a hero wants it, speed keeps hitting, or an otherworldly piece can still reach a glory line. 3-stat pieces go on only while every roll hits one stat.',hard:'Saves materials. Only near-perfect pieces, 105+ glory scores, or one stat with 4 to 5 rolls. 3-stat pieces go on only while every roll hits one stat.'};
 let mode='strict';try{if(localStorage.getItem('e7-mode')==='hard')mode='hard'}catch{}
 const pick=p=>{if(!p||!p.call)return p;const both=p.both||p.call;return{...p,both,call:mode==='hard'&&both.hard||both}};      // every piece arrives with both verdicts, so switching is instant
 function setMode(m){mode=m;try{localStorage.setItem('e7-mode',m)}catch{}document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('mode-says').textContent=MODES[m];if(now.some(Boolean))gear(now)}
@@ -365,7 +365,7 @@ const tell=(s,go)=>{$('status').textContent=s;$('connect').hidden=!go};
 const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function engine(){
  if(eng)return; let saved=null;try{const k=localStorage.getItem(KEEP);if(k)saved=un64(k).buffer}catch{}
- eng=new Worker('engine/worker.js?v=1798753440');
+ eng=new Worker('engine/worker.js?v=1798778177');
  eng.onerror=e=>{eng=null;ready=false;tell('The reader could not load. Check your internet connection and try again.',true)};
  eng.onmessage=({data:m})=>{
   if(m.type==='tick')return snap();
@@ -418,7 +418,7 @@ cur=D.find(h=>h.n===mem.cur)||D[0]; route();
 }
 </script>
 <script src="vendor/three.min.js"></script>
-<script src="scene.js?v=1798753440"></script>
+<script src="scene.js?v=1798778177"></script>
 <script>if(!document.getElementById('home').hidden)window.Title?.show()</script>
 </body>
 </html>

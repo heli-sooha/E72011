@@ -197,6 +197,7 @@ def has_piece(card): return patch(cv2.cvtColor(card, cv2.COLOR_BGR2HSV), 36.5, 8
 BASE = {85: {'attack': 100, 'hp': 540, 'defense': 60, '%': 12, 'speed': 8, 'crit_chance': 11, 'crit_damage': 13},
         88: {'attack': 105, 'hp': 553, 'defense': 62, '%': 13, 'speed': 9, 'crit_chance': 12, 'crit_damage': 14}}
 ROLL = {'%': (3, 9), 'speed': (1, 5), 'crit_chance': (2, 6), 'crit_damage': (3, 8), 'attack': (28, 53), 'hp': (140, 235), 'defense': (24, 40)}   # smallest and largest single roll
+ROLL85 = {'%': (4, 8), 'speed': (1, 5), 'crit_chance': (3, 5), 'crit_damage': (4, 7)}      # level 85 percent rolls are known exactly; the rest stays wide
 WEIGHT = {'speed': 2, 'crit_chance': 1.6, 'crit_damage': 8 / 7, '%': 1, 'attack': 3.46 / 39, 'hp': 3.09 / 174, 'defense': .125}
 def growth(e): return 1 + .2 * min(e, 10) + .3 * max(0, min(e, 12) - 10) + (.4 + 1 / 15) * max(0, e - 12)
 def family(stat, pct): return stat if stat in ('speed', 'crit_chance', 'crit_damage') or not pct else '%'
@@ -219,18 +220,25 @@ def read_piece(lib, card):
         if v < .5 and not read(lib, card, 'score'): return None
         k, v, m = next(l for _, l in lib.rank('icon', icon_shape(card, -1)) if l != 'locked'), 0, 0; p['main']['stat'] = k
     if m < .05 or v < .85: d.append('main stat symbol unclear')
-    subs = []
+    def line(r, stat, **how):
+        opts = []
+        for txt, q, _, off in read(lib, card, 'sub', r, MUST(stat), **how):
+            a = SUB.match(txt)
+            if not a: continue
+            x = {'stat': stat, 'value': int(a[1]), 'pct': bool(a[2]), 'added': int(a[3] or 0), 'rolls': int(a[5] or 0)}; lo, hi = ROLL[family(stat, x['pct'])]
+            if lo <= x['value'] - x['added'] <= hi and lo * x['rolls'] <= x['added'] <= hi * x['rolls']: opts.append((off, x))
+        return opts
+    def harder(r, stat):      # small windows lose thin strokes: allow for missing brackets, wider gaps and marks beside the text
+        best = {}
+        for off, x in line(r, stat, far=38, loose=True) + line(r, stat, far=18, loose=True):
+            if off > best.get(str(x), (-99,))[0]: best[str(x)] = (off, x)
+        return sorted(best.values(), key=lambda o: -o[0])[:8]
+    subs, lines = [], []
     for r in range(4):
         k2, v, m = lib.match('icon', icon_shape(card, r))
         if k2 == 'locked': continue
         if m < .05 or v < .85: d.append(f'sub {r + 1} symbol unclear')
-        opts = []
-        for txt, q, _, off in read(lib, card, 'sub', r, MUST(k2)):
-            a = SUB.match(txt)
-            if not a: continue
-            x = {'stat': k2, 'value': int(a[1]), 'pct': bool(a[2]), 'added': int(a[3] or 0), 'rolls': int(a[5] or 0)}; lo, hi = ROLL[family(k2, x['pct'])]
-            if lo <= x['value'] - x['added'] <= hi and lo * x['rolls'] <= x['added'] <= hi * x['rolls']: opts.append((off, x))
-        subs.append(opts)
+        opts = line(r, k2); lines.append((r, k2)); subs.append(opts or harder(r, k2))
     mains = {}
     for txt, q, _, off in read(lib, card, 'main', 0, MUST(k)): t = txt.replace(',', ''); mains[t] = max(mains.get(t, -99), off)
     scores = [(off, int(txt)) for txt, q, _, off in read(lib, card, 'score')]; need = {'epic': 4, 'heroic': 3, 'rare': 2, 'good': 1}[g]; n = len(subs); answers = {}
@@ -248,9 +256,10 @@ def read_piece(lib, card):
         for combo in product(*[o[:depth] for o in subs]):
             kinds = [(x['stat'], x['pct']) for _, x in combo]
             if len(set(kinds)) < len(kinds): continue      # no piece has the same stat twice
+            fits = all(a <= x['value'] - x['added'] <= b and a * x['rolls'] <= x['added'] <= b * x['rolls'] for _, x in combo for a, b in (ROLL85.get(family(x['stat'], x['pct']), (0, 9999)),))
             rolls = sum(x['rolls'] for _, x in combo); w = sum(WEIGHT.get(family(x['stat'], x['pct']), 0) * x['value'] for _, x in combo); off = sum(o for o, _ in combo)
             for lv, e, t in states:
-                if rolls != e // 3 - (n - need): continue
+                if rolls != e // 3 - (n - need) or (lv == 85 and not fits): continue
                 for sq, sc in scores[:depth + 1]:
                     gap = w + 5 * growth(e) - sc
                     if not -1.1 <= gap <= 1.25: continue
@@ -259,6 +268,13 @@ def read_piece(lib, card):
     for depth in (1, 2, 4):   # normally the best reading of each line already fits
         search(depth)
         if answers: break
+    if not answers and states and scores and lines:      # nothing fits: one line was probably read wrong, so look at all of them harder
+        old = subs
+        for depth in (2, 4):
+            if depth == 2: more = [harder(*l) for l in lines]
+            subs = [sorted({str(x): (o, x) for o, x in sorted(a + b, key=lambda o: o[0])}.values(), key=lambda o: -o[0])[:6] for a, b in zip(old, more)]; search(depth)
+            if answers: break
+        if not answers: subs = old
     if answers:
         r = sorted(answers.items(), key=lambda a: -a[1][0]); (lv, e, t, sc, _), (tot, gap, combo) = r[0]
         p.update(level=lv, enh=e, score=sc, gap=round(gap, 2), subs=[x for _, x in combo], lead=round(tot - r[1][1][0], 3) if len(r) > 1 else 9.); p['main'] = {'stat': k, 'value': int(t.rstrip('%')), 'pct': t.endswith('%')}

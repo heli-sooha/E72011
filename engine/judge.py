@@ -10,6 +10,7 @@ GO_FIT = {0: .02, 3: .08, 6: .20, 9: .35, 12: .50}      # lowest chance of a goo
 GO_SPEED = {0: .003, 3: .025, 6: .10, 9: .30, 12: .50}  # chasing speed: any real speed start earns one roll, then it has to keep landing
 SPEED_HITS = {3: 1, 6: 1, 9: 2, 12: 3}                  # speed that keeps hitting always earns the next roll: any hit up to +6, two by +9, three by +12 while it can still reach the goal
 GO_QUAD = {0: 2, 3: .035, 6: .12, 9: .30, 12: .45}         # chasing 4 or more rolls in one useful stat, from the first strong hit on
+SHORT = .8                                              # 3-stat pieces: +12 adds a random stat instead of a roll, so every roll has to land on one stat. Hard also asks this much of each roll there, as it does when a 4-stat piece hits one stat twice
 # one roll: (values, how often). Close to what the game shows, not official numbers
 def even(a, b): return list(range(a, b + 1)), [1 / (b - a + 1)] * (b - a + 1)
 ROLLS = {85: {'%': even(4, 8), 'speed': ([2, 3, 4, 5], [.33223, .33223, .33223, .00331]), 'crit_chance': even(3, 5), 'crit_damage': even(4, 7), 'hp': even(157, 202), 'attack': even(33, 46), 'defense': even(28, 35)},
@@ -55,13 +56,15 @@ def judge(p, sims=9000):
     # play the remaining rolls out many times
     left = [k for k in (3, 6, 9, 12, 15) if k > e]; val = np.tile([float(s['value']) for s in subs], (sims, 1)); st = [(s['stat'], s['pct']) for s in subs]; first = np.full(sims, -1); after = None; strong = np.zeros(sims, bool); count = np.tile([s['rolls'] for s in subs], (sims, 1))
     draw = lambda s, pct, k: R.choice(odds_of[kind(s, pct)][0], k, p=odds_of[kind(s, pct)][1])
-    extra = {'heroic': 1, 'rare': 2, 'good': 3}.get(p['grade'], 0); unlock = [12 - 3 * i for i in range(extra)][::-1]; new = np.zeros((sims, len(ALL)))
+    extra = {'heroic': 1, 'rare': 2, 'good': 3}.get(p['grade'], 0); unlock = [12 - 3 * i for i in range(extra)][::-1]; new = np.zeros((sims, len(ALL))); added = []
     for i, k in enumerate(left):
         if k in unlock and n < 4:   # lower grades gain a stat here instead of a roll
             free = [s for s in ALL if (p['slot'], s) not in (('weapon', 'defense'), ('armor', 'attack')) and (s, s in PCT) not in st and not (s == main['stat'] and main['pct'])]; pick = R.integers(0, len(free) + 3, sims)   # the +3 are flat stats, which help nobody
             for j, s in enumerate(free): m = pick == j; new[m, ALL.index(s)] += draw(s, s in PCT, m.sum()) / top[kind(s, True)]
-            continue
-        hit = R.integers(0, n, sims)
+            added.append((free, pick)); continue
+        hit = R.integers(0, n + len(added), sims)      # a stat gained on the way can take the later rolls too
+        for a, (free, pick) in enumerate(added):
+            for j, s in enumerate(free): m = (hit == n + a) & (pick == j); new[m, ALL.index(s)] += draw(s, s in PCT, m.sum()) / top[kind(s, True)]
         if i == 0: first = hit
         for j, (s, pct) in enumerate(st):
             m = hit == j; got = draw(s, pct, m.sum()); val[m, j] += got; count[m, j] += 1
@@ -83,6 +86,13 @@ def judge(p, sims=9000):
         got = [s for s in subs if s['rolls']]; hits = sum(s['rolls'] for s in got) + (extra is not None); need = {ALL.index(s['stat']) for s in got} | ({ALL.index(st[extra][0])} if extra is not None else set())
         if hits < 2 or other or not ok.any() or any((s['stat'] in FLAT and not s['pct']) or s['added'] < .85 * top[kind(s['stat'], s['pct'])] * s['rolls'] for s in got) or (extra is not None and st[extra][0] in FLAT and not st[extra][1]): return False
         return any(all(w[i] for i in need) and w @ mine >= n - 1 for w in W)
+    used = sum(s['rolls'] for s in subs); short = extra > 0 and used > 0
+    def alone(at, j, value, added, hits, hard):      # a 3-stat piece goes on only while every roll sits on this one stat, and that stat can still get there
+        s, pct = st[j]; k = kind(s, pct); more = sum(x > at and x not in unlock for x in (3, 6, 9, 12, 15))
+        if (s in FLAT and not pct) or not (ok.any() or s == 'speed'): return added * 0 > 1
+        good = value + top[k] * more + bonus(hits + more) >= SPEED_GOAL if s == 'speed' else (hits + more >= 4) & (added + top[k] * more >= .78 * top[k] * (hits + more))
+        if at == 3: good = good & (added > ROLLS[lv][k][0][0])
+        return good & (added >= SHORT * top[k] * hits) if hard and s != 'speed' else good
     def call(hard):
         goal = FIT_GOAL[lv] + EXTRA['other'] * other + EXTRA['hard'] * hard - (0 if left else .1)      # deleting is for good, so a finished piece is never lost over a hair
         fast, good = spd >= SPEED_GOAL, (fit >= goal) | ((spd >= 15) & (fit >= goal - .8)); quad = np.zeros(sims, bool)
@@ -113,21 +123,27 @@ def judge(p, sims=9000):
         hit3 = next((s for s in subs if s['rolls']), None) if stage == 3 else None; wasted = hit3 is not None and bool(waste(hit3['stat'], hit3['pct'], hit3['added'])); early = hit3 is not None and not hard and bool(ok.any()) and not (wasted and polar)
         chase = sj is not None and bool(hitting(stage, speed['value'], speed['rolls']))
         both = stage in (6, 9) and not hard and bool(twin())
+        one = next((j for j, s in enumerate(subs) if s['rolls'] == used), None) if used else None; solo = subs[one] if one is not None else None
+        pure = short and solo is not None and bool(alone(stage, one, np.float64(solo['value']), np.float64(solo['added']), used, hard))
+        if short: chase = early = both = False
+        elif hard and stage == 6 and not other and ok.any() and solo is not None and used == 2 and solo['stat'] != 'speed' and (solo['pct'] or solo['stat'] not in FLAT) and solo['added'] >= SHORT * top[kind(solo['stat'], solo['pct'])] * 2: both = out_strict['v'] == 'roll'      # Hard chases one stat too
         out = {'keep': pk, 'fast': ps, 'quad': pq, 'rolls': rolls, 'heroes': fans, 'then': [], 'need': GO_FIT.get(stage), 'glory': shine}
         if not left:
             yes = bool(keep[0]); out |= {'v': 'keep' if yes else 'stop', 'word': 'Keep' if yes else 'Delete', 'next': None}
         else:
-            plain = go(stage, pk, ps, pq) or chase or early or both; shining = glory(stage, anyway.mean(), g2.mean()); yes = plain or shining; out |= {'v': 'roll' if yes else 'stop', 'word': f'Roll to +{left[0]}' if yes else 'Stop', 'next': left[0]}
+            plain = pure if short else go(stage, pk, ps, pq) or chase or early or both; shining = glory(stage, anyway.mean(), g2.mean()); yes = plain or shining; out |= {'v': 'roll' if yes else 'stop', 'word': f'Roll to +{left[0]}' if yes else 'Stop', 'next': left[0]}
             if (first >= 0).any():
                 fly = hitting(left[0], after[0][:, sj], after[1][:, sj]) if sj is not None else np.zeros(sims, bool)
                 if left[0] == 3 and not hard and ok.any(): fly = fly | (first >= 0 if not polar else np.any([(first == j) & ~waste(s, pct, after[0][:, j] - subs[j]['value']) for j, (s, pct) in enumerate(st)], 0))
+                if extra and left[0] < 15: fly = np.any([(first == j) & (used == subs[j]['rolls']) & alone(left[0], j, after[0][:, j], after[0][:, j] - subs[j]['value'] + subs[j]['added'], after[1][:, j], hard) for j in range(n)], 0)
                 for j, (s, pct) in enumerate(st):
-                    m = first == j; h = m & strong; on = lambda w, need=.75: bool(w.any()) and (bool((keep | (anyway & other))[w].mean() >= need) if left[0] == 15 else go(left[0], *(float(x[w].mean()) for x in (keep, fast, quad))) or bool(fly[w].mean() >= .5) or glory(left[0], anyway[w].mean(), g2[w].mean()))
-                    out['then'].append({'stat': s, 'pct': pct, 'keep': float(keep[m].mean()) if m.any() else 0., 'go': on(m), 'high': on(h, .5) or (left[0] in (6, 9) and not hard and twin(j))})
+                    m = first == j; h = m & strong; on = lambda w, need=.75: bool(w.any()) and (bool((keep | (anyway & other))[w].mean() >= need) if left[0] == 15 else (not extra and go(left[0], *(float(x[w].mean()) for x in (keep, fast, quad)))) or bool(fly[w].mean() >= .5) or glory(left[0], anyway[w].mean(), g2[w].mean()))
+                    out['then'].append({'stat': s, 'pct': pct, 'keep': float(keep[m].mean()) if m.any() else 0., 'go': on(m), 'high': on(h, .5) or (left[0] in (6, 9) and not hard and not extra and twin(j))})
                 if yes and not chase and not early and left[0] < 15 and not any(x['go'] or x['high'] for x in out['then']): out |= {'v': 'stop', 'word': 'Stop', 'pointless': True}
         # at +0 with stats that work together, +3 can never be a stop, so save a trip
         step = left[0] if left else None
-        if step == 3 and out['v'] == 'roll' and not hard and ok.any() and not polar: step = 6; out |= {'word': 'Roll to +6', 'next': 6, 'then': []}
+        if step == 3 and out['v'] == 'roll' and not hard and ok.any() and not polar and not extra: step = 6; out |= {'word': 'Roll to +6', 'next': 6, 'then': []}
+        if pure and len(left) > 1 and left[0] in unlock: step = next(k for k in left if k not in unlock); out |= {'word': f'Roll to +{step}', 'next': step}      # +12 only adds the new stat, so it can never be a stop
         # why, in plain words
         dead = [say(s['stat'], s['pct']) for s in subs if (s['stat'] in FLAT and not s['pct']) or (len(who) and not WANT[who[0], ALL.index(s['stat'])])]; why = []
         sure = lambda x: 'under 1%' if x < .01 else f'{x:.0%}'
@@ -141,14 +157,22 @@ def judge(p, sims=9000):
             else: why.append(f"Otherworldly: {sure(shine['any'])} chance to reach a glory line, most likely {aim}." + (f" That earns {to}." if shining else f" Too low for glory, but {to} is worth it for a hero." if yes else f" It needs {GO_LINE:.0%}, so stop."))
         if flat: why.append(f"Flat {NAME[main['stat']]} is a dead main stat on {'boots' if p['slot'] == 'boots' else 'a ring, necklace or boots' if p['slot'] == 'accessory' else 'a ' + p['slot']}" + (', so only speed could save it' + (f", and speed is at {speed['value']}." if speed else ', and it has none.')))
         elif not fixed and not ok.any(): why.append(f"No hero in the data builds {say(main['stat'])} here.")
-        if chase and left: why.append(f"Speed already took a roll, +{speed['added']}. That always earns the roll to +{left[0]}." if stage <= 6 else f"Speed took {speed['rolls']} rolls and can still reach {SPEED_GOAL}{' after reforging' if lv == 85 else ''}. That earns the roll to +{left[0]}.")
+        if short and left:
+            names = [say(s['stat'], s['pct']) for s in subs if s['rolls']]; tail = f"{'+12 adds' if extra == 1 else 'Later levels add'} a random stat instead of a roll, so every roll has to hit one good stat"
+            what = f'{4 - extra}-stat piece'
+            if pure and not out.get('pointless'): why.append(f"{'The first roll' if used == 1 else 'Both rolls' if used == 2 else 'Every roll'} hit {names[0]}, {solo['added']} of {top[kind(solo['stat'], solo['pct'])] * used}. A {what} goes on only while every roll hits the same stat.")
+            elif len(names) > 1: why.append(f"A {what}: {tail}. These split over {join(names)}.")
+            elif solo['stat'] in FLAT and not solo['pct']: why.append(f"A {what}: {tail}. This one hit {names[0]}.")
+            else: why.append(f"A {what}: {tail}. {names[0][0].upper() + names[0][1:]} only got {solo['added']} of {top[kind(solo['stat'], solo['pct'])] * used}, too low to go on.")
+        elif chase and left: why.append(f"Speed already took a roll, +{speed['added']}. That always earns the roll to +{left[0]}." if stage <= 6 else f"Speed took {speed['rolls']} rolls and can still reach {SPEED_GOAL}{' after reforging' if lv == 85 else ''}. That earns the roll to +{left[0]}.")
         elif early: x = f"{'flat ' if hit3['stat'] in FLAT and not hit3['pct'] else ''}{NAME[hit3['stat']]}"; why.append(f"The first roll was wasted on {x}, but {team} of its subs work together, so it gets another." if wasted else f"{x[0].upper() + x[1:]} rolled {hit3['added']} of {top[kind(hit3['stat'], hit3['pct'])]}. That always earns the roll to +6.")
-        elif hit3 is not None and not hard and ok.any() and out['v'] == 'stop': why.append(f"The first roll was wasted on {'flat ' if hit3['stat'] in FLAT and not hit3['pct'] else 'the lowest '}{NAME[hit3['stat']]}, and no hero wants more than {team} of its subs.")
-        if both and not chase and out['v'] == 'roll': why.append(f"{'Both' if stage == 6 else 'All three'} rolls were high, on stats the same hero wants. That earns the roll to +{left[0]}.")
+        elif hit3 is not None and not hard and not extra and ok.any() and out['v'] == 'stop': why.append(f"The first roll was wasted on {'flat ' if hit3['stat'] in FLAT and not hit3['pct'] else 'the lowest '}{NAME[hit3['stat']]}, and no hero wants more than {team} of its subs.")
+        if both and hard and out['v'] == 'roll': why.append(f"Both rolls hit {say(solo['stat'], solo['pct'])}, {solo['added']} of {top[kind(solo['stat'], solo['pct'])] * 2}. That earns the roll to +{left[0]}.")
+        elif both and not chase and out['v'] == 'roll': why.append(f"{'Both' if stage == 6 else 'All three'} rolls were high, on stats the same hero wants. That earns the roll to +{left[0]}.")
         if step == 6 and left[0] == 3: why.append(f"{team if team < n else 'All ' + str(n)} of its subs work together, so +3 would never stop it. Go straight to +6.")
         if (chase or early) and out['then'] and left[0] < 15 and not any(x['go'] or x['high'] for x in out['then']): why.append(f"The odds are low, so expect to stop at +{left[0]}.")
         odds = 'Under 1%' if pk < .01 else f'About {pk:.0%}'
-        if left and not flat:
+        if left and not flat and not short:
             if out.get('pointless'): why.append(f"Wherever the roll to +{left[0]} lands, even a high one, the next step would be to stop. So save the roll.")
             elif out['v'] == 'stop': why.append(f"{odds} chance of ending as a {'piece a hero wants' if other else 'good piece'}. The roll to +{left[0]} needs {GO_FIT[stage]:.0%}.")
             elif pk >= GO_FIT[stage]: why.append(f"{odds} chance of ending as a good piece. That is enough for the roll to +{step}, which needs {GO_FIT[stage]:.0%}.")
@@ -167,4 +191,4 @@ def judge(p, sims=9000):
             to = [s for s in h['p'] if s not in taken and (p['slot'], s) not in (('weapon', 'defense'), ('armor', 'attack'))]
             if len(off) == 1 and off[0]['rolls'] <= 1 and to: out['swap'] = {'from': off[0]['stat'], 'pct': off[0]['pct'], 'to': to[:2]}
         out['why'] = why[:4] or ['The stats are good, but the odds of a strict keeper decide it.']; return out
-    out = call(False); out['hard'] = call(True); return out
+    out_strict = None; out_strict = call(False); hard = call(True); out_strict['hard'] = hard; return out_strict
